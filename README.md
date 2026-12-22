@@ -4,7 +4,7 @@ Multi-Repo Review 是一个面向 Orca 桌面端的多仓库 Source Control 插�
 
 ![Multi-Repo Review](images/cover.png)
 
-> 状态：`0.1.1`，开发中。需要 Orca 桌面端 `>= 1.4.248`。
+> 状态：`0.1.2`，开发中。需要 Orca 桌面端 `>= 1.4.248`。
 
 ## 功能
 

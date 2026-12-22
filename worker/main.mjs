@@ -220,6 +220,41 @@ async function getWorkspace(orca) {
   return { id: row.id, name: row.name, path: row.path, branch: row.branch, kinds: row.kind, remote }
 }
 
+async function getLocalWorkspaceByRoot(orca, root) {
+  if (typeof root !== 'string' || !root || root.includes('\0')) return null
+  const real = await realpath(root).catch(() => '')
+  if (!real) return null
+  const res = await orca.host.call('workspace.list', {}).catch(() => null)
+  const list = Array.isArray(res?.workspaces) ? res.workspaces : []
+  for (const row of list) {
+    if (!row || (row.hostId != null && row.hostId !== 'local') || typeof row.path !== 'string') continue
+    const rp = await realpath(row.path).catch(() => row.path)
+    if (rp === real) {
+      return { id: row.id ?? null, name: row.name ?? path.basename(real), path: real, branch: row.branch ?? null, kinds: row.kind, remote: false }
+    }
+  }
+  return null
+}
+
+// Resolve a workspace by its recorded root when a diff tab survives a workspace
+// switch. The editor may ask for diffFor while another project is focused, so
+// falling back to the focused workspace would reject the repo as "outside".
+async function resolveWorkspace(orca, workspaceRoot) {
+  if (typeof workspaceRoot === 'string' && workspaceRoot.trim()) {
+    const want = workspaceRoot.trim()
+    const byRoot = await getLocalWorkspaceByRoot(orca, want)
+    if (byRoot) return byRoot
+    const focused = await getWorkspace(orca)
+    if (focused?.path && !focused.remote) {
+      const rp = await realpath(focused.path).catch(() => focused.path)
+      const wp = await realpath(want).catch(() => want)
+      if (rp === wp) return focused
+    }
+    return null
+  }
+  return getWorkspace(orca)
+}
+
 async function repoStatus(root, repoPath) {
   const rel = path.relative(root, repoPath)
   const name = rel === '' ? path.basename(root) : rel.split(path.sep).join('/')
@@ -351,9 +386,9 @@ function repoDisplayName(root, realRepo) {
   return path.relative(root, realRepo) === '' ? path.basename(root) : path.relative(root, realRepo).split(path.sep).join('/')
 }
 
-async function requireWorkspaceRepo(orca, repoPath) {
-  const ws = await getWorkspace(orca)
-  if (!ws?.path) throw fail('unavailable', 'No workspace is focused.')
+async function requireWorkspaceRepo(orca, repoPath, workspaceRoot = '') {
+  const ws = await resolveWorkspace(orca, workspaceRoot)
+  if (!ws?.path) throw fail('unavailable', workspaceRoot ? 'Workspace is not available.' : 'No workspace is focused.')
   if (ws.remote) throw fail('unavailable', 'Remote workspaces are not supported.')
   const root = await realpath(ws.path).catch(() => ws.path)
   const realRepo = await realpath(repoPath || '').catch(() => '')
@@ -429,6 +464,7 @@ async function writeReviewFile(root, meta, source) {
     '#reviewdiff-v2',
     `#repo: ${clean(meta.repo)}`,
     `#repoRel: ${clean(meta.repoRel)}`,
+    `#workspaceRoot: ${clean(root)}`,
     `#file: ${clean(meta.file)}`,
     `#group: ${clean(meta.group || 'tracked')}`,
     `#code: ${clean(meta.code || 'M')}`,
@@ -565,9 +601,9 @@ export default function activate(orca) {
     return computeStatusValue(ws, root)
   })
 
-  orca.panels.handle('review.neighbors', async ({ repoRel, file, commit } = {}) => {
-    const ws = await getWorkspace(orca)
-    if (!ws?.path) throw fail('unavailable', 'No workspace is focused.')
+  orca.panels.handle('review.neighbors', async ({ repoRel, file, commit, workspaceRoot } = {}) => {
+    const ws = await resolveWorkspace(orca, workspaceRoot)
+    if (!ws?.path) throw fail('unavailable', workspaceRoot ? 'Workspace is not available.' : 'No workspace is focused.')
     if (ws.remote) throw fail('unavailable', 'Remote workspaces are not supported.')
     const root = await realpath(ws.path).catch(() => ws.path)
     if (typeof commit === 'string' && commit) {
@@ -604,8 +640,8 @@ export default function activate(orca) {
     return { index: idx, total: rows.length, prev: idx > 0 ? rows[idx - 1] : null, next: idx >= 0 && idx < rows.length - 1 ? rows[idx + 1] : null }
   })
 
-  orca.panels.handle('review.openDiff', async ({ repoPath, file, group, untracked, code, staged, unstaged, scope } = {}) => {
-    const { ws, root, realRepo } = await requireWorkspaceRepo(orca, repoPath)
+  orca.panels.handle('review.openDiff', async ({ repoPath, file, group, untracked, code, staged, unstaged, scope, workspaceRoot } = {}) => {
+    const { ws, root, realRepo } = await requireWorkspaceRepo(orca, repoPath, workspaceRoot)
     if (!safeRelPath(realRepo, file)) throw fail('invalid_params', 'Invalid file path.')
     const repoRel = path.relative(root, realRepo).split(path.sep).join('/')
     const meta = {
@@ -627,9 +663,9 @@ export default function activate(orca) {
     return { ok: true, path: rel }
   })
 
-  orca.panels.handle('review.diffFor', async ({ repoRel, file, group, untracked, commit, scope, ignoreWs, context } = {}) => {
-    const ws = await getWorkspace(orca)
-    if (!ws?.path) throw fail('unavailable', 'No workspace is focused.')
+  orca.panels.handle('review.diffFor', async ({ repoRel, file, group, untracked, commit, scope, ignoreWs, context, workspaceRoot } = {}) => {
+    const ws = await resolveWorkspace(orca, workspaceRoot)
+    if (!ws?.path) throw fail('unavailable', workspaceRoot ? 'Workspace is not available.' : 'No workspace is focused.')
     if (ws.remote) throw fail('unavailable', 'Remote workspaces are not supported.')
     const root = await realpath(ws.path).catch(() => ws.path)
     const realRepo = await realpath(repoRel ? path.resolve(root, repoRel) : root).catch(() => '')
@@ -709,8 +745,8 @@ export default function activate(orca) {
     return { hash: full, short: full.slice(0, 7), parent, files }
   })
 
-  orca.panels.handle('review.openCommitDiff', async ({ repoPath, hash, file, code } = {}) => {
-    const { ws, root, realRepo } = await requireWorkspaceRepo(orca, repoPath)
+  orca.panels.handle('review.openCommitDiff', async ({ repoPath, hash, file, code, workspaceRoot } = {}) => {
+    const { ws, root, realRepo } = await requireWorkspaceRepo(orca, repoPath, workspaceRoot)
     const { full } = await resolveCommit(realRepo, hash)
     if (!safeRelPath(realRepo, file)) throw fail('invalid_params', 'Invalid file path.')
     const repoRel = path.relative(root, realRepo).split(path.sep).join('/')
@@ -1029,9 +1065,9 @@ export default function activate(orca) {
     return { ok: true, repo: repoDisplayName(root, realRepo), operation: op }
   })
 
-  orca.panels.handle('review.openSource', async ({ repoRel, file } = {}) => {
-    const ws = await getWorkspace(orca)
-    if (!ws?.path) throw fail('unavailable', 'No workspace is focused.')
+  orca.panels.handle('review.openSource', async ({ repoRel, file, workspaceRoot } = {}) => {
+    const ws = await resolveWorkspace(orca, workspaceRoot)
+    if (!ws?.path) throw fail('unavailable', workspaceRoot ? 'Workspace is not available.' : 'No workspace is focused.')
     if (ws.remote) throw fail('unavailable', 'Remote workspaces are not supported.')
     const root = await realpath(ws.path).catch(() => ws.path)
     const realRepo = await realpath(repoRel ? path.resolve(root, repoRel) : root).catch(() => '')

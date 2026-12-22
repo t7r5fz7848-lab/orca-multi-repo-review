@@ -77,6 +77,14 @@
   .error{display:none;padding:8px 12px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--fg);font-size:11px;border-bottom:1px solid var(--border);white-space:pre-wrap;overflow-wrap:anywhere;flex:0 0 auto}
   .error.show{display:block}
   .action-error{cursor:pointer}
+  .toast-stack{position:fixed;left:10px;right:10px;bottom:12px;z-index:300;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+  .toast{pointer-events:none;display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:11.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;animation:toast-in .15s ease-out}
+  .toast.success{border-color:color-mix(in srgb,var(--green) 45%,var(--border));background:color-mix(in srgb,var(--green) 10%,var(--bg))}
+  .toast.error{border-color:color-mix(in srgb,var(--red) 50%,var(--border));background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+  .toast-msg{flex:1;min-width:0}
+  .toast-close{pointer-events:auto;border:0;background:transparent;color:var(--muted-fg);cursor:pointer;font:inherit;font-size:14px;line-height:1;padding:0 2px;flex:0 0 auto}
+  .toast-close:hover{color:var(--fg)}
+  @keyframes toast-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
   .tree{flex:1;overflow:auto;padding:8px 8px 16px}
   .group{border:1px solid transparent;border-radius:8px;margin-bottom:8px;background:transparent;transition:background .1s,border-color .1s}
   .group.drag-over{background:var(--drag);border-color:color-mix(in srgb,var(--orca-primary,#0969da) 60%,transparent)}
@@ -281,6 +289,8 @@
   </div>
 </div>
 
+<div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
 <div id="modal" class="modal-backdrop" hidden>
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-title" id="modalTitle"></div>
@@ -348,6 +358,27 @@ function showActionError(message) {
   if (!message) { el.className = 'error action-error'; el.textContent = ''; return }
   el.textContent = message
   el.className = 'error action-error show'
+}
+function showToast(message, kind = 'success', timeout = 3500) {
+  if (!message) return
+  const stack = $('toastStack')
+  if (!stack) return
+  const el = document.createElement('div')
+  el.className = 'toast ' + kind
+  el.setAttribute('role', kind === 'error' ? 'alert' : 'status')
+  const msg = document.createElement('span')
+  msg.className = 'toast-msg'
+  msg.textContent = message
+  const close = document.createElement('button')
+  close.type = 'button'
+  close.className = 'toast-close'
+  close.textContent = '×'
+  close.title = '关闭'
+  close.onclick = (e) => { e.stopPropagation(); el.remove() }
+  el.append(msg, close)
+  stack.append(el)
+  while (stack.children.length > 3) stack.firstElementChild.remove()
+  if (timeout > 0) setTimeout(() => el.remove(), timeout)
 }
 function showHistoryError(message) {
   const el = $('historyError')
@@ -897,7 +928,11 @@ async function doCommit() {
         for (const change of repo.changes || []) selected.delete(fileKey(repo, change))
       }
     }
-    if (ok.length) $('commitResult').textContent = (amend ? '已 Amend：' : '已提交：') + ok.map(r => `${r.repo} @ ${r.hash}`).join(' · ')
+    if (ok.length) {
+      const commitMsg = (amend ? '已 Amend：' : '已提交：') + ok.map(r => `${r.repo} @ ${r.hash}`).join(' · ')
+      $('commitResult').textContent = commitMsg
+      if (!failed.length) showToast(commitMsg, 'success', 4000)
+    }
     if (failed.length) showActionError('部分仓库提交失败：\n' + failed.map(r => `${r.repo}: ${r.error}`).join('\n') + (ok.length ? '\n\n已成功的仓库已完成提交；失败仓库的选中文件可能仍停留在暂存区。' : ''))
     if (ok.length) $('amendBox').checked = false
     if (ok.length && !failed.length) $('commitMsg').value = ''
@@ -938,6 +973,7 @@ async function doStage(action, items) {
     lastJson = ''
     await refresh(true)
     if (failed.length) showActionError((action === 'stage' ? '暂存失败：\n' : '取消暂存失败：\n') + failed.map(r => `${r.repo}: ${r.error}`).join('\n'))
+    else showToast((action === 'stage' ? '已暂存 ' : '已取消暂存 ') + eligible.length + ' 个文件', 'success', 2500)
   } catch (e) {
     showActionError((action === 'stage' ? '暂存失败: ' : '取消暂存失败: ') + (e.message || e))
   } finally {
@@ -965,6 +1001,7 @@ async function doDiscard(items) {
     lastJson = ''
     await refresh(true)
     if (failed.length) showActionError('丢弃失败：\n' + failed.map(r => `${r.repo}: ${r.error}`).join('\n'))
+    else showToast('已丢弃 ' + usable.length + ' 个文件', 'success', 3000)
   } catch (e) {
     showActionError('丢弃失败: ' + (e.message || e))
   } finally {
@@ -985,7 +1022,9 @@ async function doSync(action) {
   const label = action === 'fetch' ? '获取' : action === 'pull' ? '拉取' : '推送'
   const targets = syncTargets(action)
   if (!targets.length) {
-    $('syncResult').textContent = action === 'fetch' ? '没有关联上游的仓库。' : action === 'pull' ? '没有需要拉取的仓库。' : '没有需要推送的仓库。'
+    const emptyMsg = action === 'fetch' ? '没有关联上游的仓库。' : action === 'pull' ? '没有需要拉取的仓库。' : '没有需要推送的仓库。'
+    $('syncResult').textContent = emptyMsg
+    showToast(emptyMsg, 'info', 2500)
     return
   }
   const lines = targets.map(r => `${r.name} (${r.branch || 'detached'})${r.ahead ? ` ↑${r.ahead}` : ''}${r.behind ? ` ↓${r.behind}` : ''}`).join('\n')
@@ -997,7 +1036,11 @@ async function doSync(action) {
     const res = await plugin.request('review.sync', { action, repos: targets.map(r => r.path) }, { timeoutMs: 120000 })
     const ok = (res.results || []).filter(r => r.ok)
     const failed = (res.results || []).filter(r => !r.ok)
-    if (ok.length) $('syncResult').textContent = `${label}完成：` + ok.map(r => r.repo).join('、')
+    if (ok.length) {
+      const doneMsg = `${label}完成：` + ok.map(r => r.repo).join('、')
+      $('syncResult').textContent = doneMsg
+      if (!failed.length) showToast(doneMsg, 'success', 3500)
+    }
     lastJson = ''
     await refresh(true)
     if (failed.length) showActionError(`${label}失败：\n` + failed.map(r => `${r.repo}: ${r.error}`).join('\n'))
@@ -1092,6 +1135,7 @@ async function runHistoryAction(fn, label, confirmBody) {
     await refresh(true)
     await loadHistory(true)
     $('historyResult').textContent = `${label}完成`
+    showToast(`${label}完成`, 'success', 3000)
   } catch (e) {
     $('historyResult').textContent = ''
     showHistoryError(`${label}失败: ` + (e.message || e))
@@ -1381,6 +1425,7 @@ async function doRepoAction(fn, label) {
     updateSyncUI()
   }
   if (actionErrorMsg) showReposError(actionErrorMsg)
+  else showToast(`${label}完成`, 'success', 3000)
 }
 function renderRepoDetail() {
   const el = $('repoDetail')

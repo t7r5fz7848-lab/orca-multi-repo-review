@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "multi-repo-review",
   "name": "Multi-Repo Review",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Multi-repository change list with IDEA-style Changelists, commit log, selective commit and an IDE-style diff editor.",
   "cover": {
     "path": "images/cover.png",

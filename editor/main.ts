@@ -6,6 +6,7 @@
 type Meta = {
   repo: string
   repoRel: string
+  workspaceRoot: string
   file: string
   group: string
   code: string
@@ -147,6 +148,7 @@ function parseDocument(text: string): Meta | null {
   return {
     repo: kv.repo || '',
     repoRel: kv.repoRel || '',
+    workspaceRoot: kv.workspaceRoot || '',
     file: kv.file,
     group: kv.group || 'tracked',
     code: kv.code || 'M',
@@ -356,7 +358,8 @@ function goTo(target: Neighbor | null): void {
       repoPath: target.repoPath,
       hash: target.commit,
       file: target.file,
-      code: target.code || 'M'
+      code: target.code || 'M',
+      workspaceRoot: meta?.workspaceRoot || ''
     }, { timeoutMs: 60000 }).catch(onError)
     return
   }
@@ -371,7 +374,8 @@ function goTo(target: Neighbor | null): void {
     code: target.code || 'M',
     staged: !!target.staged,
     unstaged: !!target.unstaged,
-    scope: sc
+    scope: sc,
+    workspaceRoot: meta?.workspaceRoot || ''
   }, { timeoutMs: 60000 }).catch(onError)
 }
 
@@ -387,7 +391,8 @@ async function loadNeighbors(): Promise<void> {
     const res = await orca.plugin.request('review.neighbors', {
       repoRel: m.repoRel,
       file: m.file,
-      commit: m.commit
+      commit: m.commit,
+      workspaceRoot: m.workspaceRoot
     }, { timeoutMs: 60000 })
     if (seq !== navSeq) return
     const r = res as unknown as Neighbors
@@ -543,7 +548,7 @@ function render(): void {
 
   if (m && !m.commit) {
     const openBtn = tbtn('编辑源文件', '在 Orca 原生编辑器中打开并编辑真实源文件', () => {
-      void orca.plugin.request('review.openSource', { repoRel: m.repoRel, file: m.file }, { timeoutMs: 60000 }).catch((e: unknown) => {
+      void orca.plugin.request('review.openSource', { repoRel: m.repoRel, file: m.file, workspaceRoot: m.workspaceRoot }, { timeoutMs: 60000 }).catch((e: unknown) => {
         const msg = (e as { message?: string }).message || String(e)
         openBtn.textContent = '打开失败'
         openBtn.title = msg
@@ -646,6 +651,7 @@ async function loadDiff(keepView = false): Promise<void> {
   try {
     const res = await orca.plugin.request('review.diffFor', {
       repoRel: current.repoRel,
+      workspaceRoot: current.workspaceRoot,
       file: current.file,
       group: current.group,
       untracked: current.untracked,
@@ -703,3 +709,16 @@ try {
 const doc = await orca.document!.session<string>({ merge: (_base, outside) => outside })
 applyDocument(doc.value)
 doc.onReplace((value) => applyDocument(value))
+
+// A diff tab can outlive a workspace switch and ask for its diff while another
+// workspace is focused. Retry when Orca reports the workspace changed or the
+// editor regains focus, so a transient failure (or a legacy preview header
+// without #workspaceRoot) recovers without reopening the tab.
+function retryOnFocus(): void {
+  if (loadError && meta) void loadDiff(true)
+}
+window.addEventListener('focus', retryOnFocus)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) retryOnFocus() })
+if (typeof orca.on === 'function') {
+  orca.on('workspace.changed', retryOnFocus)
+}
