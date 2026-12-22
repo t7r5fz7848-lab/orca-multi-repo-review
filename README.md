@@ -50,12 +50,20 @@ Multi-Repo Review 是一个面向 Orca 桌面端的多仓库 Source Control 插�
 - 「编辑源文件」在 Orca 原生编辑器中打开真实文件
 - 固定预览路径复用 diff 标签页
 
-## 安装与本地开发
+## 安装
 
-要求：已安装 Orca 桌面端（支持 isolated frame）和 `git`。
+### 从 Orca 插件市场
+
+1. 打开 Orca → Settings → Plugins
+2. 在 Orca Community Plugins 中搜索 **Multi-Repo Review**
+3. 点击安装并按提示批准权限
+
+要求：Orca 桌面端 `>= 1.4.248`、已安装 `git`。
+
+### 本地开发
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/t7r5fz7848-lab/orca-multi-repo-review.git
 cd orca-multi-repo-review
 orca plugin dev load .
 ```
@@ -79,6 +87,14 @@ orca plugin check .
 orca plugin check . --json
 orca plugin shot local.multi-repo-review --out /tmp/panel.png
 ```
+
+## 权限与隐私
+
+- 插件使用 `trusted-worker` 执行配置，因为需要在本机调用 `git` 完成状态读取、暂存、提交、历史查询和同步操作
+- 声明的能力：`workspace:read`（读取工作区/仓库信息）、`workspace:write`（打开/定位工作区文件）、`storage:own`（保存 Changelist 配置）
+- 所有 Git 命令都通过 `execFile` 以参数数组执行，不经过 shell
+- 不收集遥测或使用数据，不上传任何文件；只有用户主动点击 `fetch` / `pull` / `push` 时才会访问 Git remote
+- Diff 预览文件只写入当前工作区的 `.review-tmp/` 目录，并自动加入仓库的 `.git/info/exclude`
 
 ## 已知限制
 

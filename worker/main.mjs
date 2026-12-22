@@ -2,7 +2,7 @@
 // inside the focused workspace folder and answers panel requests.
 import { execFile, spawn } from 'node:child_process'
 import { access, appendFile, mkdir, mkdtemp, readFile, readdir, realpath, rm, unlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { devNull, tmpdir } from 'node:os'
 import path from 'node:path'
 
 const SKIP_DIRS = new Set([
@@ -317,7 +317,7 @@ async function computeDiff(orca, workspace, root, repoPath, file, group, untrack
   const common = ['--no-color', '--no-ext-diff', '--no-textconv', ...(ignoreWs ? ['-w'] : []), `-U${context}`]
   let args
   if (untracked || group === 'untracked') {
-    args = ['diff', '--no-color', '--no-ext-diff', '--no-index', ...(ignoreWs ? ['-w'] : []), `-U${context}`, '--', '/dev/null', file]
+    args = ['diff', '--no-color', '--no-ext-diff', '--no-index', ...(ignoreWs ? ['-w'] : []), `-U${context}`, '--', devNull, file]
   } else if (group === 'conflict') {
     // --cc emits combined-diff hunks (@@@ ... @@@) with two prefix columns, which
     // the diff editor cannot parse; a plain HEAD diff is readable and always works.
