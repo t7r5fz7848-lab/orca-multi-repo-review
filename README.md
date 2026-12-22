@@ -2,7 +2,9 @@
 
 Multi-Repo Review 是一个面向 Orca 桌面端的多仓库 Source Control 插件（`multi-repo-review`）。它把工作区下的多个 Git 仓库汇总到一个侧栏面板中，提供类似 IDEA 的 Changelist、选择性提交、提交记录浏览，以及面向 diff 的审查编辑器。
 
-> 状态：`0.1.0`，开发中。需要 Orca 桌面端 `>= 1.4.248`。
+![Multi-Repo Review](images/cover.png)
+
+> 状态：`0.1.1`，开发中。需要 Orca 桌面端 `>= 1.4.248`。
 
 ## 功能
 
@@ -95,6 +97,14 @@ orca plugin shot local.multi-repo-review --out /tmp/panel.png
 - 所有 Git 命令都通过 `execFile` 以参数数组执行，不经过 shell
 - 不收集遥测或使用数据，不上传任何文件；只有用户主动点击 `fetch` / `pull` / `push` 时才会访问 Git remote
 - Diff 预览文件只写入当前工作区的 `.review-tmp/` 目录，并自动加入仓库的 `.git/info/exclude`
+
+## 界面预览
+
+| 改动与 Changelist | 提交记录 |
+| --- | --- |
+| ![改动面板](images/screenshot-changes.png) | ![提交记录](images/screenshot-history.png) |
+
+![仓库与分支](images/screenshot-repos.png)
 
 ## 已知限制
 

@@ -2,8 +2,29 @@
   "manifestVersion": 2,
   "id": "multi-repo-review",
   "name": "Multi-Repo Review",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Multi-repository change list with IDEA-style Changelists, commit log, selective commit and an IDE-style diff editor.",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Multi-Repo Review panel with IDEA-style Changelists beside an inline diff editor"
+  },
+  "screenshots": [
+    {
+      "path": "images/screenshot-changes.png",
+      "alt": "Multi-repo changes panel with Changelists, staged markers and diff editor",
+      "caption": "多仓库改动列表、Changelist 与 diff 编辑器"
+    },
+    {
+      "path": "images/screenshot-history.png",
+      "alt": "Commit history panel with commit details beside a split diff editor",
+      "caption": "提交记录、提交详情与左右分栏 diff"
+    },
+    {
+      "path": "images/screenshot-repos.png",
+      "alt": "Repository panel with branches and stashes beside a diff editor",
+      "caption": "分支、Stash 与仓库操作"
+    }
+  ],
   "license": "MIT",
   "engines": {
     "orca": ">=1.4.248"
