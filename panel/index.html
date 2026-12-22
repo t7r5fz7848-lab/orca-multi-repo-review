@@ -1,0 +1,1608 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Changes</title>
+<style>
+  :root{
+    --font:var(--orca-font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif);
+    --mono:var(--orca-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);
+    --fg:var(--orca-foreground,#1f2328);
+    --muted-fg:var(--orca-muted-foreground,#656d76);
+    --bg:var(--orca-background,#ffffff);
+    --border:var(--orca-border,#d0d7de);
+    --hover:color-mix(in srgb,var(--orca-foreground,#1f2328) 8%,transparent);
+    --chip-bg:color-mix(in srgb,var(--orca-foreground,#1f2328) 8%,transparent);
+    --group-bg:color-mix(in srgb,var(--orca-foreground,#1f2328) 6%,transparent);
+    --selected:color-mix(in srgb,var(--orca-primary,#0969da) 18%,transparent);
+    --drag:color-mix(in srgb,var(--orca-primary,#0969da) 14%,transparent);
+    --green:#1a7f37; --red:#cf222e; --amber:#9a6700;
+  }
+  html.dark{ --green:#3fb950; --red:#f85149; --amber:#d29922; }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:13px}
+  [hidden]{display:none!important}
+  #app{display:flex;flex-direction:column;height:100vh;min-width:240px}
+  .side-head{padding:10px 10px 7px;border-bottom:1px solid var(--border);flex:0 0 auto}
+  .side-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+  .side-title h1{font-size:13px;margin:0;font-weight:600}
+  .side-title .actions{display:flex;gap:5px;align-items:center}
+  .side-title .count{font-size:10.5px;color:var(--muted-fg);white-space:nowrap}
+  .icon-btn{width:24px;height:24px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--muted-fg);cursor:pointer;font-size:15px;line-height:1;padding:0}
+  .icon-btn:hover{background:var(--hover);color:var(--fg)}
+  .tabs{display:flex;gap:4px;margin:2px 0 6px}
+  .tabs button{flex:1;border:1px solid var(--border);background:transparent;color:var(--muted-fg);font:inherit;font-size:11.5px;border-radius:6px;padding:3px 0;cursor:pointer}
+  .tabs button:hover{background:var(--hover);color:var(--fg)}
+  .tabs button.on{background:var(--selected);color:var(--fg);font-weight:600}
+  .summary{font-size:10.5px;color:var(--muted-fg);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .summary b{color:var(--fg);font-weight:600}
+  .view{display:flex;flex-direction:column;flex:1;min-height:0}
+  .filter-row{display:flex;gap:5px;padding:7px 10px 0;flex:0 0 auto}
+  #fileFilter{flex:1;min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:12px;padding:4px 8px;outline:none;box-sizing:border-box}
+  #fileFilter:focus{border-color:color-mix(in srgb,var(--orca-primary,#0969da) 60%,var(--border));box-shadow:0 0 0 2px color-mix(in srgb,var(--orca-primary,#0969da) 18%,transparent)}
+  #fileFilter::placeholder{color:var(--muted-fg)}
+  .mini-toggle{border:1px solid var(--border);background:transparent;color:var(--muted-fg);font:inherit;font-size:10.5px;border-radius:6px;padding:0 7px;cursor:pointer;white-space:nowrap}
+  .mini-toggle:hover{background:var(--hover);color:var(--fg)}
+  .mini-toggle.on{background:var(--selected);color:var(--fg);font-weight:600}
+  .stage-row{display:flex;align-items:center;gap:6px;padding:6px 10px 0;flex:0 0 auto}
+  .stage-filter{display:flex;gap:3px;flex:1;min-width:0}
+  .stage-filter button{border:1px solid var(--border);background:transparent;color:var(--muted-fg);font:inherit;font-size:10.5px;border-radius:5px;padding:2px 6px;cursor:pointer;white-space:nowrap;line-height:16px}
+  .stage-filter button:hover{background:var(--hover);color:var(--fg)}
+  .stage-filter button.on{background:var(--selected);color:var(--fg);font-weight:600}
+  .sync-menu-wrap{position:relative;flex:0 0 auto;margin-left:auto}
+  .sync-menu-btn{padding:2px 7px;font-size:10.5px;line-height:16px;white-space:nowrap}
+  .sync-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;width:232px;background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:8px;display:flex;flex-direction:column;gap:6px}
+  .sync-summary{color:var(--muted-fg);font-size:10.5px;line-height:1.4;overflow-wrap:anywhere}
+  .sync-actions{display:flex;gap:4px;flex-wrap:wrap}
+  .sync-actions .secondary-btn{padding:2px 7px;font-size:10.5px}
+  .sync-result{font-size:10.5px;color:var(--muted-fg);padding:4px 10px 0;overflow-wrap:anywhere;flex:0 0 auto}
+  .sync-result:empty{display:none}
+  .stage-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--green)}
+  .stage-dot.both{background:var(--amber)}
+  .row-menu-btn{border:0;background:transparent;color:var(--muted-fg);cursor:pointer;font:inherit;font-size:13px;line-height:15px;padding:0 2px;border-radius:4px;flex:0 0 auto;opacity:.45;white-space:nowrap}
+  .file:hover .row-menu-btn,.file:focus-within .row-menu-btn,.group-head:hover .row-menu-btn,.group-head:focus-within .row-menu-btn{opacity:1}
+  .row-menu-btn:hover{background:var(--hover);color:var(--fg)}
+  .popover-menu{position:fixed;z-index:200;min-width:132px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:4px;display:flex;flex-direction:column;gap:1px}
+  .popover-item{border:0;background:transparent;color:var(--fg);font:inherit;font-size:11.5px;text-align:left;padding:5px 8px;border-radius:5px;cursor:pointer;white-space:nowrap}
+  .popover-item:hover{background:var(--hover)}
+  .popover-item.danger{color:var(--red)}
+  .popover-item:disabled{opacity:.45;cursor:default}
+  .repo-sync{font-size:9.5px;color:var(--muted-fg);white-space:nowrap}
+  .commit-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .commit-buttons{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  .commit-buttons .secondary-btn{padding:2px 8px;font-size:10.5px}
+  .amend-label{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--muted-fg);cursor:pointer;white-space:nowrap}
+  .error{display:none;padding:8px 12px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--fg);font-size:11px;border-bottom:1px solid var(--border);white-space:pre-wrap;overflow-wrap:anywhere;flex:0 0 auto}
+  .error.show{display:block}
+  .action-error{cursor:pointer}
+  .tree{flex:1;overflow:auto;padding:8px 8px 16px}
+  .group{border:1px solid transparent;border-radius:8px;margin-bottom:8px;background:transparent;transition:background .1s,border-color .1s}
+  .group.drag-over{background:var(--drag);border-color:color-mix(in srgb,var(--orca-primary,#0969da) 60%,transparent)}
+  .group-head{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;cursor:pointer;user-select:none;background:var(--group-bg);font-size:12px;font-weight:600}
+  .group-head:hover{background:var(--hover)}
+  .group-head.is-active{box-shadow:inset 2px 0 0 var(--orca-primary,#0969da)}
+  .gactive-dot{width:6px;height:6px;border-radius:50%;background:var(--orca-primary,#0969da);flex:0 0 auto}
+  .chev{width:10px;flex:0 0 10px;color:var(--muted-fg);font-size:10px;transition:transform .1s;text-align:center}
+  .group.collapsed .chev,.repo-sub.collapsed .chev,.dir-node.collapsed .chev{transform:rotate(-90deg)}
+  .group.collapsed .group-files,.repo-sub.collapsed .repo-sub-files,.dir-node.collapsed .dir-children{display:none}
+  .group-head .gname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .history-filters{display:flex;gap:4px;padding:6px 10px 0;flex-wrap:wrap;flex:0 0 auto}
+  .hist-input{flex:1 1 90px;min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:11px;padding:4px 6px;outline:none;box-sizing:border-box}
+  .hist-input:focus{border-color:color-mix(in srgb,var(--orca-primary,#0969da) 60%,var(--border));box-shadow:0 0 0 2px color-mix(in srgb,var(--orca-primary,#0969da) 18%,transparent)}
+  .hist-input::placeholder{color:var(--muted-fg)}
+  .history-result{font-size:10.5px;color:var(--muted-fg);padding:4px 10px 0;overflow-wrap:anywhere;flex:0 0 auto}
+  .history-result:empty{display:none}
+  .load-more{margin:8px auto 4px;display:block}
+  .group-head .gstat{font-size:10px;color:var(--muted-fg);font-weight:400;white-space:nowrap}
+  .group-files{padding:4px 0 4px 6px}
+  .group-empty{padding:8px 10px;color:var(--muted-fg);font-size:11px;font-style:italic}
+  .repo-sub{margin:2px 0 4px}
+  .repo-sub-head{display:flex;align-items:center;gap:5px;padding:3px 6px 3px 4px;color:var(--muted-fg);font-size:10.5px;cursor:pointer;user-select:none;border-radius:4px}
+  .repo-sub-head:hover{background:var(--hover);color:var(--fg)}
+  .repo-sub-head .rpath{margin-left:auto;font-size:9.5px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .repo-sub-files{padding-left:8px}
+  .dir-node{margin:1px 0}
+  .dir-head{display:flex;align-items:center;gap:5px;padding:2px 5px;border-radius:4px;cursor:pointer;user-select:none;color:var(--muted-fg);font-size:10.5px}
+  .dir-head:hover{background:var(--hover);color:var(--fg)}
+  .dir-children{padding-left:10px}
+  .file{display:flex;align-items:center;gap:5px;padding:3px 5px 3px 6px;border-radius:5px;cursor:pointer;font-size:11.5px}
+  .file:hover{background:var(--hover)}
+  .file.dragging{opacity:.35}
+  .file.active{background:var(--selected);color:var(--fg)}
+  .file .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file .repo-tag{font-size:9.5px;color:var(--muted-fg);background:var(--chip-bg);border-radius:4px;padding:1px 5px;white-space:nowrap;max-width:75px;overflow:hidden;text-overflow:ellipsis}
+  .file .stat{font-size:10px;color:var(--muted-fg);white-space:nowrap}
+  .stat .add{color:var(--green)} .stat .del{color:var(--red)}
+  .badge{font-size:10px;font-weight:600;border-radius:10px;padding:0 6px;line-height:17px;flex:0 0 auto}
+  .badge.M{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+  .badge.U,.badge.A{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+  .badge.D,.badge\.{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+  .badge\.conflict{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+  .new-group{margin:8px 4px 0;width:calc(100% - 8px);border:1px dashed var(--border);background:transparent;color:var(--muted-fg);border-radius:7px;padding:7px;font-size:11px;cursor:pointer}
+  .new-group:hover{background:var(--hover);color:var(--fg)}
+  .empty{padding:30px 12px;text-align:center;color:var(--muted-fg);font-size:11.5px;line-height:1.6}
+  .sel-box{flex:0 0 auto;margin:0;accent-color:var(--orca-primary,#0969da);cursor:pointer;width:13px;height:13px}
+  .commit-box{flex:0 0 auto;border-top:1px solid var(--border);padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+  #commitMsg{width:100%;resize:vertical;min-height:48px;max-height:160px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:12px;padding:6px 8px;outline:none;box-sizing:border-box}
+  #commitMsg:focus{border-color:color-mix(in srgb,var(--orca-primary,#0969da) 60%,var(--border));box-shadow:0 0 0 2px color-mix(in srgb,var(--orca-primary,#0969da) 18%,transparent)}
+  .commit-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .sel-count{font-size:11px;color:var(--muted-fg)}
+  .primary-btn{border:1px solid transparent;border-radius:6px;background:var(--orca-primary,#0969da);color:var(--orca-primary-foreground,#fff);font:inherit;font-size:12px;font-weight:600;padding:4px 14px;cursor:pointer}
+  .primary-btn:hover{filter:brightness(1.05)}
+  .primary-btn:disabled{opacity:.45;cursor:default;filter:none}
+  .commit-result{font-size:10.5px;color:var(--muted-fg);overflow-wrap:anywhere}
+  .commit-result:empty{display:none}
+  .history-bar{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);align-items:center;flex:0 0 auto}
+  #historyRepo{flex:1;min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:11.5px;padding:4px 6px;outline:none}
+  .commit-list{flex:1 1 55%;overflow:auto;padding:6px 8px;min-height:100px}
+  .commit-row{padding:6px 8px;border-radius:6px;cursor:pointer;margin-bottom:2px}
+  .commit-row:hover{background:var(--hover)}
+  .commit-row.active{background:var(--selected)}
+  .commit-l1{display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap}
+  .hash{font-family:var(--mono);font-size:10.5px;color:var(--muted-fg)}
+  .refs{display:flex;gap:4px;flex-wrap:wrap}
+  .ref{font-size:9.5px;font-weight:600;border-radius:4px;padding:0 5px;line-height:16px;background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green);white-space:nowrap}
+  .ref.head{background:color-mix(in srgb,var(--orca-primary,#0969da) 20%,transparent);color:var(--fg)}
+  .ref.remote{background:var(--chip-bg);color:var(--muted-fg)}
+  .ref.tag{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+  .commit-subject{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+  .commit-meta{font-size:10px;color:var(--muted-fg);margin-top:2px}
+  .commit-detail{flex:0 0 auto;max-height:50%;overflow:auto;border-top:1px solid var(--border);padding:8px 10px 14px;font-size:11.5px}
+  .commit-detail:empty{display:none}
+  .detail-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+  .detail-hash{font-family:var(--mono);font-size:10.5px;color:var(--muted-fg);overflow-wrap:anywhere}
+  .detail-author{font-size:10.5px;color:var(--muted-fg)}
+  .detail-msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px;color:var(--fg);font-size:12px}
+  .detail-files-head{font-size:10.5px;color:var(--muted-fg);margin:6px 0 4px}
+  .detail-file{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:5px;cursor:pointer;font-size:11.5px}
+  .detail-file:hover{background:var(--hover)}
+  .detail-file .path-text{overflow-wrap:anywhere;min-width:0}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal{width:min(360px,100%);background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:10px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px}
+  .modal-title{font-size:13px;font-weight:600}
+  .modal-body{font-size:12px;line-height:1.5;color:var(--muted-fg);white-space:pre-wrap;overflow-wrap:anywhere}
+  .modal-body:empty{display:none}
+  .modal-input{width:100%;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:12px;padding:6px 8px;outline:none}
+  .modal-input:focus{border-color:color-mix(in srgb,var(--orca-primary,#0969da) 60%,var(--border));box-shadow:0 0 0 2px color-mix(in srgb,var(--orca-primary,#0969da) 18%,transparent)}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px}
+  .secondary-btn{border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--fg);font:inherit;font-size:12px;padding:4px 12px;cursor:pointer}
+  .secondary-btn:hover{background:var(--hover)}
+  .secondary-btn:disabled{opacity:.45;cursor:default}
+  .detail-actions{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+  .repo-detail{flex:1;overflow:auto;padding:8px 10px 24px;font-size:11.5px}
+  .repo-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .repo-title{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+  .repo-branch{font-family:var(--mono);font-size:10.5px;background:var(--chip-bg);border-radius:4px;padding:1px 6px}
+  .repo-warn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);background:color-mix(in srgb,var(--amber) 12%,transparent);border-radius:6px;padding:6px 8px;margin-bottom:8px;font-size:11px}
+  .repo-warn.conflict{border-color:color-mix(in srgb,var(--red) 45%,transparent);background:color-mix(in srgb,var(--red) 10%,transparent)}
+  .section{margin-bottom:12px}
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:11px;font-weight:600;color:var(--fg)}
+  .section-head .count{color:var(--muted-fg);font-weight:400;margin-left:4px}
+  .branch-row,.stash-row{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;font-size:11px}
+  .branch-row:hover,.stash-row:hover{background:var(--hover)}
+  .branch-name{font-family:var(--mono);font-size:10.5px;overflow-wrap:anywhere;min-width:0;flex:1}
+  .branch-tag{font-size:9px;font-weight:600;border-radius:4px;padding:0 4px;line-height:15px;background:color-mix(in srgb,var(--orca-primary,#0969da) 20%,transparent);color:var(--fg);white-space:nowrap}
+  .branch-upstream{font-size:9.5px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+  .stash-msg{flex:1;min-width:0;overflow-wrap:anywhere}
+  .stash-date{font-size:9.5px;color:var(--muted-fg);white-space:nowrap}
+  .mini-btn{border:1px solid var(--border);border-radius:4px;background:transparent;color:var(--muted-fg);font:inherit;font-size:10px;padding:1px 7px;cursor:pointer;white-space:nowrap}
+  .mini-btn:hover{background:var(--hover);color:var(--fg)}
+  .mini-btn:disabled{opacity:.45;cursor:default}
+  .conflict-row{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:5px;font-size:11px}
+  .conflict-row:hover{background:var(--hover)}
+  .conflict-path{flex:1;min-width:0;overflow-wrap:anywhere;font-family:var(--mono);font-size:10.5px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="side-head">
+    <div class="side-title">
+      <h1>Review</h1>
+      <div class="actions"><span class="count" id="count"></span><button class="icon-btn" id="refresh" title="Refresh">↻</button><button class="icon-btn" id="addGroup" title="New Changelist">+</button></div>
+    </div>
+    <div class="tabs" id="tabs">
+      <button data-tab="changes" class="on">改动</button>
+      <button data-tab="history">提交记录</button>
+      <button data-tab="repos">仓库</button>
+    </div>
+    <div class="summary" id="summary">加载中…</div>
+  </div>
+  <div class="error action-error" id="actionError" title="点击关闭"></div>
+
+  <div id="changesView" class="view">
+    <div class="filter-row">
+      <input id="fileFilter" type="search" placeholder="过滤文件 / 路径 / 仓库" autocomplete="off" spellcheck="false" />
+      <button id="byRepoBtn" class="mini-toggle on" title="按仓库/目录分组" aria-pressed="true">分组</button>
+    </div>
+    <div class="stage-row">
+      <div class="stage-filter" id="stageFilter">
+        <button data-stage="all" class="on">全部</button>
+        <button data-stage="unstaged">未暂存</button>
+        <button data-stage="staged">已暂存</button>
+      </div>
+      <div class="sync-menu-wrap">
+        <button id="syncMenuBtn" class="secondary-btn sync-menu-btn" title="同步" aria-haspopup="true">同步 <span id="syncBadge"></span> ▾</button>
+        <div class="sync-menu" id="syncMenu" hidden>
+          <div class="sync-summary" id="syncSummary"></div>
+          <div class="sync-actions">
+            <button class="secondary-btn" id="fetchBtn" title="git fetch">Fetch</button>
+            <button class="secondary-btn" id="pullBtn" title="git pull --ff-only">拉取</button>
+            <button class="secondary-btn" id="pushBtn" title="git push">推送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sync-result" id="syncResult"></div>
+    <div class="error" id="error"></div>
+    <div class="tree" id="tree"></div>
+    <div class="commit-box">
+      <textarea id="commitMsg" rows="2" placeholder="提交说明（⌘/Ctrl + Enter 提交）"></textarea>
+      <div class="commit-actions">
+        <div class="commit-left">
+          <span class="sel-count" id="selCount">已选 0 个文件</span>
+          <label class="amend-label" title="修改上次提交"><input type="checkbox" id="amendBox">amend</label>
+        </div>
+        <div class="commit-buttons">
+          <button class="secondary-btn" id="stageSelBtn" disabled>暂存</button>
+          <button class="secondary-btn" id="unstageSelBtn" disabled>取消暂存</button>
+          <button class="secondary-btn danger-btn" id="discardSelBtn" disabled>丢弃</button>
+          <button class="primary-btn" id="commitBtn" disabled>提交</button>
+        </div>
+      </div>
+      <div class="commit-result" id="commitResult"></div>
+    </div>
+  </div>
+
+  <div id="historyView" class="view" hidden>
+    <div class="history-bar">
+      <select id="historyRepo"></select>
+      <button class="icon-btn" id="historyRefresh" title="Refresh">↻</button>
+    </div>
+    <div class="history-filters">
+      <input id="histQuery" class="hist-input" placeholder="搜索提交信息" autocomplete="off" />
+      <input id="histAuthor" class="hist-input" placeholder="作者" autocomplete="off" />
+      <input id="histPath" class="hist-input" placeholder="文件路径" autocomplete="off" />
+    </div>
+    <div class="error" id="historyError"></div>
+    <div class="history-result" id="historyResult"></div>
+    <div class="commit-list" id="commitList"></div>
+    <div class="commit-detail" id="commitDetail"></div>
+  </div>
+
+  <div id="reposView" class="view" hidden>
+    <div class="history-bar">
+      <select id="repoSelect"></select>
+      <button class="icon-btn" id="repoRefresh" title="Refresh">↻</button>
+    </div>
+    <div class="error" id="reposError"></div>
+    <div class="repo-detail" id="repoDetail"></div>
+  </div>
+</div>
+
+<div id="modal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <input id="modalInput" class="modal-input" type="text" />
+    <select id="modalSelect" class="modal-input" hidden></select>
+    <div class="modal-actions">
+      <button class="secondary-btn" id="modalCancel" type="button">取消</button>
+      <button class="primary-btn" id="modalOk" type="button">确定</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict'
+const plugin = window.orca.plugin
+const $ = (id) => document.getElementById(id)
+const DEFAULT_GROUP = { id: 'default', name: 'Default Changelist' }
+let data = null
+let groupByRepo = true
+let assignments = {}
+let groups = [{ ...DEFAULT_GROUP }]
+let activeGroupId = DEFAULT_GROUP.id
+let selectedKey = null
+let dragKey = null
+let lastJson = ''
+let activeTab = 'changes'
+let filterText = ''
+let stageFilter = 'all'
+let bulkBusy = false
+let syncBusy = false
+let repoBusy = false
+let reposRepoPath = null
+let repoDetail = null
+let repoLoading = false
+let selected = new Set()
+let history = null
+let historyLoading = false
+let historyRepoPath = null
+let historyCommits = []
+let historyHasMore = false
+let historySeq = 0
+let historyCommitsLoading = false
+let historyLoadingMore = false
+let historyBusy = false
+let historySearchTimer = null
+let histQuery = ''
+let histAuthor = ''
+let histPath = ''
+let selectedCommit = null
+let commitDetail = null
+let detailLoading = false
+let commitDetailError = ''
+const collapsedGroups = new Set()
+const collapsedRepos = new Set()
+const collapsedDirs = new Set()
+
+function showError(message) {
+  const el = $('error')
+  if (!message) { el.className = 'error'; el.textContent = ''; return }
+  el.textContent = message
+  el.className = 'error show'
+}
+function showActionError(message) {
+  const el = $('actionError')
+  if (!message) { el.className = 'error action-error'; el.textContent = ''; return }
+  el.textContent = message
+  el.className = 'error action-error show'
+}
+function showHistoryError(message) {
+  const el = $('historyError')
+  if (!message) { el.className = 'error'; el.textContent = ''; return }
+  el.textContent = message
+  el.className = 'error show'
+}
+function showReposError(message) {
+  const el = $('reposError')
+  if (!message) { el.className = 'error'; el.textContent = ''; return }
+  el.textContent = message
+  el.className = 'error show'
+}
+function esc(s) { return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;') }
+let modalResolve = null
+function closeModal(value) {
+  $('modal').hidden = true
+  const r = modalResolve
+  modalResolve = null
+  if (r) r(value)
+}
+function openPrompt(title, initial = '') {
+  if (modalResolve) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    modalResolve = resolve
+    $('modalTitle').textContent = title
+    $('modalBody').textContent = ''
+    const input = $('modalInput')
+    input.hidden = false
+    input.value = initial
+    $('modalSelect').hidden = true
+    $('modal').hidden = false
+    setTimeout(() => { input.focus(); input.select() }, 0)
+  })
+}
+function openConfirm(title, body) {
+  if (modalResolve) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    modalResolve = resolve
+    $('modalTitle').textContent = title
+    $('modalBody').textContent = body
+    const input = $('modalInput')
+    input.hidden = true
+    input.value = ''
+    $('modalSelect').hidden = true
+    $('modal').hidden = false
+    setTimeout(() => $('modalOk').focus(), 0)
+  })
+}
+function openChoice(title, body, options) {
+  if (modalResolve) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    modalResolve = resolve
+    $('modalTitle').textContent = title
+    $('modalBody').textContent = body
+    const input = $('modalInput')
+    input.hidden = true
+    input.value = ''
+    const sel = $('modalSelect')
+    sel.innerHTML = ''
+    for (const o of options) {
+      const opt = document.createElement('option')
+      opt.value = o.value
+      opt.textContent = o.label
+      sel.append(opt)
+    }
+    sel.hidden = false
+    $('modal').hidden = false
+    setTimeout(() => sel.focus(), 0)
+  })
+}
+$('modalCancel').onclick = () => closeModal(null)
+$('modalOk').onclick = () => {
+  const input = $('modalInput')
+  if (!input.hidden) return closeModal(input.value)
+  const sel = $('modalSelect')
+  if (!sel.hidden) return closeModal(sel.value)
+  return closeModal(true)
+}
+$('modalInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closeModal($('modalInput').value) } })
+$('modalSelect').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closeModal($('modalSelect').value) } })
+$('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(null) })
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && modalResolve) { e.preventDefault(); closeModal(null) }
+})
+function fileKey(repo, change) { return repo.name + '|' + change.path }
+let saveTimer = null
+function saveChangelists() {
+  clearTimeout(saveTimer)
+  const payload = { groups: groups.map(g => ({ id:g.id, name:g.name })), assignments: { ...assignments }, activeId: activeGroupId }
+  saveTimer = setTimeout(() => {
+    plugin.request('review.saveChangelists', payload).catch(e => showActionError('保存分组失败: ' + (e.message || e)))
+  }, 150)
+}
+function applyData(next) {
+  data = next
+  const cl = next.changelists || {}
+  groups = Array.isArray(cl.groups) && cl.groups.length ? cl.groups.map(g => ({ id: g.id, name: g.name })) : [{ ...DEFAULT_GROUP }]
+  if (!groups.some(g => g.id === DEFAULT_GROUP.id)) groups.unshift({ ...DEFAULT_GROUP })
+  assignments = (cl.assignments && typeof cl.assignments === 'object') ? { ...cl.assignments } : {}
+  activeGroupId = cl.activeId && groups.some(g => g.id === cl.activeId) ? cl.activeId : DEFAULT_GROUP.id
+  const valid = new Set()
+  for (const repo of next.repos || []) for (const change of repo.changes || []) valid.add(fileKey(repo, change))
+  for (const k of [...selected]) if (!valid.has(k)) selected.delete(k)
+  render()
+}
+function groupIdFor(key) {
+  const g = assignments[key]
+  if (g && groups.some(x => x.id === g)) return g
+  return groups.some(x => x.id === activeGroupId) ? activeGroupId : DEFAULT_GROUP.id
+}
+function matchesFilter(repo, change) {
+  if (!filterText) return true
+  const hay = (repo.name + ' ' + change.path).toLowerCase()
+  return filterText.toLowerCase().split(/\s+/).filter(Boolean).every(t => hay.includes(t))
+}
+function matchesStage(change) {
+  if (stageFilter === 'staged') return !!change.staged
+  if (stageFilter === 'unstaged') return !!change.unstaged
+  return true
+}
+function fileGroups() {
+  const map = new Map(groups.map(g => [g.id, []]))
+  if (!data || !data.repos) return map
+  for (const repo of data.repos) {
+    for (const change of repo.changes || []) {
+      if (!matchesFilter(repo, change)) continue
+      if (!matchesStage(change)) continue
+      const key = fileKey(repo, change)
+      const gid = groupIdFor(key)
+      if (!map.has(gid)) map.set(gid, [])
+      map.get(gid).push({ key, repo, change })
+    }
+  }
+  return map
+}
+function statText(change) {
+  if (change.untracked) return ''
+  if (change.added != null || change.deleted != null) {
+    return `<span class="stat"><span class="add">+${change.added ?? 0}</span> <span class="del">-${change.deleted ?? 0}</span></span>`
+  }
+  return ''
+}
+function makeCheckbox(keys) {
+  const cb = document.createElement('input')
+  cb.type = 'checkbox'
+  cb.className = 'sel-box'
+  const n = keys.reduce((c, k) => c + (selected.has(k) ? 1 : 0), 0)
+  cb.checked = keys.length > 0 && n === keys.length
+  cb.indeterminate = n > 0 && n < keys.length
+  cb.disabled = keys.length === 0
+  cb.title = cb.checked ? '取消全选' : '全选'
+  cb.onclick = (e) => e.stopPropagation()
+  cb.onchange = () => {
+    if (cb.checked) keys.forEach(k => selected.add(k))
+    else keys.forEach(k => selected.delete(k))
+    render()
+  }
+  return cb
+}
+function nodeKeys(node) {
+  const out = []
+  const walk = (n) => {
+    for (const f of n.files) out.push(f.item.key)
+    for (const c of Object.values(n.dirs)) walk(c)
+  }
+  walk(node)
+  return out
+}
+let openMenuEl = null
+let openMenuAnchor = null
+function closeMenu() {
+  if (openMenuEl) { openMenuEl.remove(); openMenuEl = null; openMenuAnchor = null }
+}
+function openMenu(anchor, items) {
+  if (openMenuEl && openMenuAnchor === anchor) { closeMenu(); return }
+  closeMenu()
+  if (!items.length) return
+  const menu = document.createElement('div')
+  menu.className = 'popover-menu'
+  menu.onclick = (e) => e.stopPropagation()
+  for (const it of items) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'popover-item' + (it.danger ? ' danger' : '')
+    b.textContent = it.label
+    if (it.title) b.title = it.title
+    if (it.disabled) b.disabled = true
+    b.onclick = (e) => { e.stopPropagation(); closeMenu(); if (it.onClick) it.onClick() }
+    menu.append(b)
+  }
+  document.body.append(menu)
+  const r = anchor.getBoundingClientRect()
+  const mw = menu.offsetWidth || 140
+  const mh = menu.offsetHeight || 120
+  let left = r.right - mw
+  if (left + mw > window.innerWidth - 6) left = window.innerWidth - mw - 6
+  if (left < 6) left = 6
+  let top = r.bottom + 4
+  if (top + mh > window.innerHeight - 6) top = Math.max(6, r.top - mh - 4)
+  menu.style.left = left + 'px'
+  menu.style.top = top + 'px'
+  openMenuEl = menu
+  openMenuAnchor = anchor
+}
+function openFileMenu(anchor, item) {
+  const { repo, change } = item
+  const entries = []
+  if (change.unstaged) {
+    entries.push({
+      label: change.group === 'conflict' ? '标记解决' : '暂存',
+      title: change.group === 'conflict' ? 'git add 标记冲突已解决' : '暂存这个文件',
+      onClick: () => doStage('stage', [item])
+    })
+  }
+  if (change.staged) {
+    entries.push({ label: '取消暂存', title: '把这个文件移出暂存区', onClick: () => doStage('unstage', [item]) })
+  }
+  if (change.group !== 'conflict') {
+    entries.push({
+      label: '丢弃改动',
+      title: change.untracked ? '删除未跟踪文件' : '丢弃本地改动（恢复到 HEAD）',
+      danger: true,
+      onClick: () => doDiscard([item])
+    })
+  }
+  entries.push({ label: '查看历史', title: '查看该文件的提交历史', onClick: () => openFileHistory(repo, change) })
+  openMenu(anchor, entries)
+}
+function makeFileRow(item) {
+  const { key, repo, change } = item
+  const row = document.createElement('div')
+  row.className = 'file' + (selectedKey === key ? ' active' : '')
+  row.draggable = true
+  row.dataset.key = key
+  row.title = `${change.path} · ${repo.name}`
+  const badge = change.code === '!' ? 'D' : change.code
+  const dot = change.staged && change.unstaged
+    ? '<span class="stage-dot both" title="部分暂存"></span>'
+    : change.staged ? '<span class="stage-dot" title="已暂存"></span>' : ''
+  row.innerHTML = `<span class="badge ${badge}">${change.code}</span><span class="name">${esc(change.path.split('/').pop())}</span>${dot}<span class="repo-tag" title="${esc(repo.name)}">${esc(repo.name)}</span>${statText(change)}`
+  row.prepend(makeCheckbox([key]))
+  const menuBtn = document.createElement('button')
+  menuBtn.type = 'button'
+  menuBtn.className = 'row-menu-btn'
+  menuBtn.textContent = '⋯'
+  menuBtn.title = '更多操作'
+  menuBtn.setAttribute('aria-label', '更多操作')
+  menuBtn.onclick = (e) => { e.stopPropagation(); openFileMenu(menuBtn, item) }
+  row.append(menuBtn)
+  row.onclick = () => openDiff(item)
+  row.ondragstart = (e) => { dragKey = key; e.dataTransfer.setData('text/plain', key); row.classList.add('dragging') }
+  row.ondragend = () => row.classList.remove('dragging')
+  return row
+}
+function countFiles(node) { return node.files.length + Object.values(node.dirs).reduce((n,c)=>n+countFiles(c),0) }
+function renderTreeInGroup(container, gid, items) {
+  const byRepo = new Map()
+  for (const item of items) {
+    if (!byRepo.has(item.repo.name)) byRepo.set(item.repo.name, [])
+    byRepo.get(item.repo.name).push(item)
+  }
+  const renderNode = (node, parent, depth) => {
+    for (const [dirName, child0] of Object.entries(node.dirs).sort(([a],[b]) => a.localeCompare(b))) {
+      let child = child0, label = dirName
+      while (Object.keys(child.dirs).length === 1 && child.files.length === 0) {
+        const [nextName, next] = Object.entries(child.dirs)[0]
+        label += '/' + nextName
+        child = next
+      }
+      const dn = document.createElement('div'); dn.className = 'dir-node'
+      const key = gid + '|' + label
+      if (collapsedDirs.has(key)) dn.classList.add('collapsed')
+      const dh = document.createElement('div'); dh.className = 'dir-head'; dh.style.paddingLeft = (depth * 6 + 3) + 'px'
+      dh.innerHTML = `<span class="chev">▾</span><span class="dir-name">${esc(label)}/</span><span class="rpath">${countFiles(child)} file${countFiles(child)>1?'s':''}</span>`
+      dh.prepend(makeCheckbox(nodeKeys(child)))
+      dh.onclick = () => { if (dn.classList.toggle('collapsed')) collapsedDirs.add(key); else collapsedDirs.delete(key) }
+      dn.appendChild(dh)
+      const dc = document.createElement('div'); dc.className = 'dir-children'
+      renderNode(child, dc, depth + 1)
+      dn.appendChild(dc); parent.appendChild(dn)
+    }
+    for (const f of node.files.sort((a,b) => a.base.localeCompare(b.base))) {
+      const row = makeFileRow(f.item)
+      row.querySelector('.repo-tag')?.remove()
+      const nm = row.querySelector('.name'); if (nm) nm.textContent = f.base
+      parent.appendChild(row)
+    }
+  }
+  for (const [repoName, list] of byRepo) {
+    const sub = document.createElement('div'); sub.className = 'repo-sub'
+    const rk = gid + '|repo|' + repoName
+    if (collapsedRepos.has(rk)) sub.classList.add('collapsed')
+    const sh = document.createElement('div'); sh.className = 'repo-sub-head'
+    const ar = ((data && data.allRepos) || []).find(x => x.path === list[0].repo.path)
+    const syncTxt = ar && (ar.ahead || ar.behind) ? `${ar.ahead ? '↑' + ar.ahead : ''}${ar.ahead && ar.behind ? ' ' : ''}${ar.behind ? '↓' + ar.behind : ''}` : ''
+    sh.innerHTML = `<span class="chev">▾</span><span>${esc(repoName)}</span>${syncTxt ? `<span class="repo-sync" title="${esc(ar.branch || '')}${ar.upstream ? ' → ' + esc(ar.upstream) : ''}">${syncTxt}</span>` : ''}`
+    sh.prepend(makeCheckbox(list.map(i => i.key)))
+    sh.onclick = () => { if (sub.classList.toggle('collapsed')) collapsedRepos.add(rk); else collapsedRepos.delete(rk) }
+    sub.appendChild(sh)
+    const sf = document.createElement('div'); sf.className = 'repo-sub-files'
+    const rootNode = { dirs: {}, files: [] }
+    for (const item of list) {
+      const parts = item.change.path.split('/'); const base = parts.pop()
+      let cur = rootNode
+      for (const p of parts) { if (!cur.dirs[p]) cur.dirs[p] = { dirs:{}, files:[] }; cur = cur.dirs[p] }
+      cur.files.push({ base, item })
+    }
+    renderNode(rootNode, sf, 0)
+    sub.appendChild(sf); container.appendChild(sub)
+  }
+}
+function selectedCount() {
+  let n = 0
+  for (const repo of (data && data.repos) || []) for (const change of repo.changes || []) if (selected.has(fileKey(repo, change))) n++
+  return n
+}
+function updateStageFilterUI() {
+  let staged = 0, unstaged = 0, total = 0
+  for (const repo of (data && data.repos) || []) for (const change of repo.changes || []) {
+    total++
+    if (change.staged) staged++
+    if (change.unstaged) unstaged++
+  }
+  const labels = { all: `全部 (${total})`, unstaged: `未暂存 (${unstaged})`, staged: `已暂存 (${staged})` }
+  for (const b of $('stageFilter').querySelectorAll('button')) {
+    b.textContent = labels[b.dataset.stage] || b.dataset.stage
+    b.classList.toggle('on', b.dataset.stage === stageFilter)
+  }
+}
+function anyBusy() {
+  return bulkBusy || syncBusy || repoBusy || historyBusy || !!$('commitBtn').dataset.busy
+}
+function updateSyncUI() {
+  const all = (data && data.allRepos) || []
+  const tracked = all.filter(r => r.upstream)
+  let ahead = 0, behind = 0
+  for (const r of tracked) { ahead += r.ahead || 0; behind += r.behind || 0 }
+  $('syncSummary').textContent = tracked.length
+    ? `${tracked.length} 个仓库有上游` + (ahead ? ` · 待推送 ${ahead}` : '') + (behind ? ` · 待拉取 ${behind}` : '')
+    : '没有关联上游的仓库'
+  const badgeBits = []
+  if (ahead) badgeBits.push(`↑${ahead}`)
+  if (behind) badgeBits.push(`↓${behind}`)
+  $('syncBadge').textContent = badgeBits.join(' ')
+  $('syncMenuBtn').title = tracked.length ? `同步 · ${tracked.length} 个仓库有上游` : '同步'
+  $('pullBtn').textContent = behind ? `拉取 ↓${behind}` : '拉取'
+  $('pushBtn').textContent = ahead ? `推送 ↑${ahead}` : '推送'
+  const busy = anyBusy()
+  $('pullBtn').disabled = busy || behind === 0
+  $('pushBtn').disabled = busy || ahead === 0
+  $('fetchBtn').disabled = busy || tracked.length === 0
+}
+function updateSelectionUI() {
+  const n = selectedCount()
+  $('selCount').textContent = `已选 ${n} 个文件`
+  const busy = anyBusy()
+  if (!busy) $('commitBtn').disabled = n === 0
+  else if (!$('commitBtn').dataset.busy) $('commitBtn').disabled = true
+  $('stageSelBtn').disabled = busy || n === 0
+  $('unstageSelBtn').disabled = busy || n === 0
+  $('discardSelBtn').disabled = busy || n === 0
+}
+function render() {
+  const tree = $('tree')
+  tree.innerHTML = ''
+  const ws = data && data.workspace
+  updateSelectionUI()
+  updateStageFilterUI()
+  updateSyncUI()
+  if (!ws) {
+    $('summary').textContent = '没有聚焦的工作区'
+    $('count').textContent = ''
+    const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = '请先在左侧选中一个文件夹或工作区。'
+    tree.appendChild(empty); return
+  }
+  const allChanges = (data.repos || []).reduce((n, r) => n + (r.changes?.length || 0), 0)
+  $('summary').innerHTML = `<b>${esc(ws.name)}</b> · ${esc(ws.path || '')}`
+  $('summary').title = `${ws.name} · ${ws.path || ''}`
+  $('count').textContent = `${data.repoCount ?? 0} repos · ${allChanges} changes`
+  if (ws.remote) {
+    const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = '远程工作区暂不支持。'
+    tree.appendChild(empty); return
+  }
+  if (!data.repos || !data.repos.length) {
+    const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = '当前工作区没有未提交的改动。'
+    tree.appendChild(empty); return
+  }
+  const byGroup = fileGroups()
+  if (filterText) {
+    let visible = 0
+    for (const list of byGroup.values()) visible += list.length
+    if (!visible) {
+      const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = '没有匹配过滤条件的改动。'
+      tree.appendChild(empty); return
+    }
+  }
+  for (const g of groups) {
+    const items = byGroup.get(g.id) || []
+    const el = document.createElement('div'); el.className = 'group'; el.dataset.group = g.id
+    if (collapsedGroups.has('g:' + g.id)) el.classList.add('collapsed')
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add('drag-over') }
+    el.ondragleave = (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove('drag-over') }
+    el.ondrop = (e) => { e.preventDefault(); el.classList.remove('drag-over'); const k = e.dataTransfer.getData('text/plain') || dragKey; if (k) moveFile(k, g.id) }
+    const head = document.createElement('div'); head.className = 'group-head'
+    const add = items.reduce((n, it) => n + (it.change.untracked ? 0 : (it.change.added || 0)), 0)
+    const del = items.reduce((n, it) => n + (it.change.untracked ? 0 : (it.change.deleted || 0)), 0)
+    const stat = items.length && (add || del) ? `<span class="gstat"><span class="add">+${add}</span> <span class="del">-${del}</span> · ${items.length} files</span>` : `<span class="gstat">${items.length ? items.length + ' files' : ''}</span>`
+    const isActive = g.id === activeGroupId
+    if (isActive) head.classList.add('is-active')
+    const activeDot = isActive ? '<span class="gactive-dot" title="新改动默认归入此 Changelist"></span>' : ''
+    head.innerHTML = `<span class="chev">▾</span><span class="gname">${esc(g.name)}</span>${activeDot}${stat}`
+    head.prepend(makeCheckbox(items.map(it => it.key)))
+    const gm = document.createElement('button')
+    gm.type = 'button'
+    gm.className = 'row-menu-btn'
+    gm.textContent = '⋯'
+    gm.title = 'Changelist 操作'
+    gm.setAttribute('aria-label', 'Changelist 操作')
+    gm.onclick = (e) => {
+      e.stopPropagation()
+      const entries = []
+      if (!isActive) entries.push({ label: '设为活动 Changelist', title: '新改动默认归入此 Changelist', onClick: () => { activeGroupId = g.id; saveChangelists(); render() } })
+      entries.push({ label: '暂存全部文件', disabled: !items.length, onClick: () => doStage('stage', items) })
+      entries.push({
+        label: '提交此 Changelist',
+        disabled: !items.length,
+        onClick: () => {
+          if (anyBusy()) return
+          if (!items.length) { showActionError('该 Changelist 没有文件。'); return }
+          selected = new Set(items.map(it => it.key))
+          render()
+          if (!$('commitMsg').value.trim()) { $('commitMsg').focus(); showActionError('已选中该 Changelist 的全部文件，请填写提交说明后点击「提交」。'); return }
+          doCommit()
+        }
+      })
+      entries.push({
+        label: '重命名',
+        onClick: async () => {
+          const name = await openPrompt('重命名 Changelist', g.name)
+          if (name && name.trim()) { g.name = name.trim().slice(0,120); saveChangelists(); render() }
+        }
+      })
+      if (g.id !== DEFAULT_GROUP.id) {
+        entries.push({
+          label: '删除',
+          danger: true,
+          onClick: async () => {
+            if (await openConfirm('删除 Changelist', `删除 Changelist「${g.name}」？其中的文件会回到当前活动的 Changelist。`)) {
+              for (const k of Object.keys(assignments)) if (assignments[k] === g.id) delete assignments[k]
+              groups = groups.filter(x => x.id !== g.id)
+              if (activeGroupId === g.id) activeGroupId = DEFAULT_GROUP.id
+              saveChangelists(); render()
+            }
+          }
+        })
+      }
+      openMenu(gm, entries)
+    }
+    head.append(gm)
+    head.onclick = () => { if (el.classList.toggle('collapsed')) collapsedGroups.add('g:' + g.id); else collapsedGroups.delete('g:' + g.id) }
+    el.appendChild(head)
+    const body = document.createElement('div'); body.className = 'group-files'
+    if (!items.length) { const empty = document.createElement('div'); empty.className = 'group-empty'; empty.textContent = '拖拽文件到这里'; body.appendChild(empty) }
+    else if (groupByRepo) renderTreeInGroup(body, g.id, items)
+    else for (const item of items) body.appendChild(makeFileRow(item))
+    el.appendChild(body); tree.appendChild(el)
+  }
+  const btn = document.createElement('button'); btn.className = 'new-group'; btn.textContent = '+ New Changelist'
+  btn.onclick = async () => { const name = await openPrompt('新建 Changelist', ''); if (name && name.trim()) { const id = 'g' + Date.now(); groups.push({ id, name: name.trim().slice(0,120) }); activeGroupId = id; saveChangelists(); render() } }
+  tree.appendChild(btn)
+}
+function moveFile(key, gid) {
+  if (!key) return
+  if (gid === activeGroupId) delete assignments[key]; else assignments[key] = gid
+  dragKey = null; saveChangelists(); render()
+}
+async function openDiff(item) {
+  selectedKey = item.key
+  render()
+  showActionError('')
+  try {
+    await plugin.request('review.openDiff', {
+      repoPath: item.repo.path,
+      file: item.change.path,
+      group: item.change.group,
+      untracked: !!item.change.untracked,
+      code: item.change.code,
+      staged: !!item.change.staged,
+      unstaged: !!item.change.unstaged
+    }, { timeoutMs: 60000 })
+  } catch (e) {
+    showActionError('打开 diff 失败: ' + (e.message || e))
+  }
+}
+function collectSelectedFiles() {
+  const files = []
+  for (const repo of (data && data.repos) || []) {
+    for (const change of repo.changes || []) {
+      if (selected.has(fileKey(repo, change))) files.push({ repoPath: repo.path, path: change.path, origPath: change.origPath || '' })
+    }
+  }
+  return files
+}
+function partialCountFor(files) {
+  let n = 0
+  for (const repo of (data && data.repos) || []) {
+    for (const change of repo.changes || []) {
+      if (!change.staged || !change.unstaged) continue
+      if (files.some(f => f.repoPath === repo.path && f.path === change.path)) n++
+    }
+  }
+  return n
+}
+async function doCommit() {
+  if (anyBusy()) return
+  showActionError('')
+  const amend = $('amendBox').checked
+  let files = collectSelectedFiles()
+  if (!files.length && amend) {
+    for (const repo of (data && data.repos) || []) {
+      for (const change of repo.changes || []) {
+        if (change.staged) files.push({ repoPath: repo.path, path: change.path, origPath: change.origPath || '' })
+      }
+    }
+  }
+  if (!files.length) { showActionError(amend ? 'amend 需要勾选文件或存在已暂存的改动。' : '请先勾选要提交的文件或目录。'); return }
+  const message = $('commitMsg').value
+  if (!message.trim()) { showActionError('请填写提交说明。'); return }
+  const partial = partialCountFor(files)
+  const partialNote = partial ? `\n\n其中 ${partial} 个部分暂存文件只提交已暂存内容，未暂存改动会保留。` : ''
+  const repoPaths = [...new Set(files.map(f => f.repoPath))]
+  if (!(await openConfirm(amend ? '确认 Amend 提交' : '确认提交', `${amend ? 'Amend 上次提交' : '提交'} ${files.length} 个文件到 ${repoPaths.length} 个仓库？\n\n${message.trim()}${partialNote}`))) return
+  const btn = $('commitBtn')
+  btn.dataset.busy = '1'
+  btn.disabled = true
+  btn.textContent = amend ? 'Amend 中…' : '提交中…'
+  $('commitResult').textContent = ''
+  try {
+    const res = await plugin.request('review.commit', { message, files, amend }, { timeoutMs: 120000 })
+    const results = res.results || []
+    const ok = results.filter(r => r.ok)
+    const failed = results.filter(r => !r.ok)
+    for (const r of ok) {
+      for (const repo of (data && data.repos) || []) {
+        if (repo.path !== r.repoPath) continue
+        for (const change of repo.changes || []) selected.delete(fileKey(repo, change))
+      }
+    }
+    if (ok.length) $('commitResult').textContent = (amend ? '已 Amend：' : '已提交：') + ok.map(r => `${r.repo} @ ${r.hash}`).join(' · ')
+    if (failed.length) showActionError('部分仓库提交失败：\n' + failed.map(r => `${r.repo}: ${r.error}`).join('\n') + (ok.length ? '\n\n已成功的仓库已完成提交；失败仓库的选中文件可能仍停留在暂存区。' : ''))
+    if (ok.length) $('amendBox').checked = false
+    if (ok.length && !failed.length) $('commitMsg').value = ''
+    history = null
+    lastJson = ''
+    await refresh(true)
+  } catch (e) {
+    showActionError('提交失败: ' + (e.message || e))
+  } finally {
+    delete btn.dataset.busy
+    btn.textContent = $('amendBox').checked ? 'Amend' : '提交'
+    updateSelectionUI()
+  }
+}
+function collectSelectedItems() {
+  const items = []
+  for (const repo of (data && data.repos) || []) {
+    for (const change of repo.changes || []) {
+      if (selected.has(fileKey(repo, change))) items.push({ repo, change })
+    }
+  }
+  return items
+}
+async function doStage(action, items) {
+  if (anyBusy()) return
+  showActionError('')
+  const eligible = items.filter(it => action === 'stage' ? !!it.change.unstaged : !!it.change.staged)
+  if (!eligible.length) {
+    showActionError(action === 'stage' ? '没有可暂存的改动。' : '没有已暂存的改动。')
+    return
+  }
+  bulkBusy = true
+  updateSelectionUI()
+  try {
+    const files = eligible.map(it => ({ repoPath: it.repo.path, path: it.change.path, origPath: it.change.origPath || '' }))
+    const res = await plugin.request('review.stage', { action, files }, { timeoutMs: 120000 })
+    const failed = (res.results || []).filter(r => !r.ok)
+    lastJson = ''
+    await refresh(true)
+    if (failed.length) showActionError((action === 'stage' ? '暂存失败：\n' : '取消暂存失败：\n') + failed.map(r => `${r.repo}: ${r.error}`).join('\n'))
+  } catch (e) {
+    showActionError((action === 'stage' ? '暂存失败: ' : '取消暂存失败: ') + (e.message || e))
+  } finally {
+    bulkBusy = false
+    updateSelectionUI()
+  }
+}
+async function doDiscard(items) {
+  if (anyBusy()) return
+  showActionError('')
+  const usable = items.filter(it => it.change.group !== 'conflict')
+  if (!usable.length) { showActionError('冲突文件请手动解决，不支持丢弃。'); return }
+  const untracked = usable.filter(it => it.change.untracked).length
+  const lines = usable.slice(0, 12).map(it => `${it.repo.name} · ${it.change.path}`).join('\n')
+    + (usable.length > 12 ? `\n… 另外 ${usable.length - 12} 个` : '')
+  const body = `将丢弃 ${usable.length} 个文件的本地改动${untracked ? `（其中 ${untracked} 个未跟踪文件会被删除）` : ''}，操作不可恢复：\n\n${lines}`
+  if (!(await openConfirm('确认丢弃改动', body))) return
+  bulkBusy = true
+  updateSelectionUI()
+  try {
+    const res = await plugin.request('review.discard', {
+      files: usable.map(it => ({ repoPath: it.repo.path, path: it.change.path, origPath: it.change.origPath || '', untracked: !!it.change.untracked }))
+    }, { timeoutMs: 120000 })
+    const failed = (res.results || []).filter(r => !r.ok)
+    lastJson = ''
+    await refresh(true)
+    if (failed.length) showActionError('丢弃失败：\n' + failed.map(r => `${r.repo}: ${r.error}`).join('\n'))
+  } catch (e) {
+    showActionError('丢弃失败: ' + (e.message || e))
+  } finally {
+    bulkBusy = false
+    updateSelectionUI()
+  }
+}
+function syncTargets(action) {
+  const tracked = ((data && data.allRepos) || []).filter(r => r.upstream)
+  if (action === 'pull') return tracked.filter(r => r.behind > 0)
+  if (action === 'push') return tracked.filter(r => r.ahead > 0)
+  return tracked
+}
+async function doSync(action) {
+  if (anyBusy()) return
+  $('syncMenu').hidden = true
+  showActionError('')
+  const label = action === 'fetch' ? '获取' : action === 'pull' ? '拉取' : '推送'
+  const targets = syncTargets(action)
+  if (!targets.length) {
+    $('syncResult').textContent = action === 'fetch' ? '没有关联上游的仓库。' : action === 'pull' ? '没有需要拉取的仓库。' : '没有需要推送的仓库。'
+    return
+  }
+  const lines = targets.map(r => `${r.name} (${r.branch || 'detached'})${r.ahead ? ` ↑${r.ahead}` : ''}${r.behind ? ` ↓${r.behind}` : ''}`).join('\n')
+  if (!(await openConfirm(`确认${label}`, `${label} ${targets.length} 个仓库：\n${lines}`))) return
+  syncBusy = true
+  updateSyncUI()
+  $('syncResult').textContent = `${label}中…`
+  try {
+    const res = await plugin.request('review.sync', { action, repos: targets.map(r => r.path) }, { timeoutMs: 120000 })
+    const ok = (res.results || []).filter(r => r.ok)
+    const failed = (res.results || []).filter(r => !r.ok)
+    if (ok.length) $('syncResult').textContent = `${label}完成：` + ok.map(r => r.repo).join('、')
+    lastJson = ''
+    await refresh(true)
+    if (failed.length) showActionError(`${label}失败：\n` + failed.map(r => `${r.repo}: ${r.error}`).join('\n'))
+  } catch (e) {
+    $('syncResult').textContent = ''
+    showActionError(`${label}失败: ` + (e.message || e))
+  } finally {
+    syncBusy = false
+    updateSyncUI()
+  }
+}
+function fmtDate(iso) {
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return iso || ''
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+function renderRefs(refs) {
+  if (!refs) return ''
+  return refs.split(', ').filter(Boolean).map(r => {
+    let cls = 'ref'
+    let label = r
+    if (r === 'HEAD') cls += ' head'
+    else if (r.startsWith('HEAD -> ')) { cls += ' head'; label = r.slice(8) }
+    else if (r.startsWith('tag: ')) { cls += ' tag'; label = r.slice(5) }
+    else if (r.startsWith('origin/')) cls += ' remote'
+    return `<span class="${cls}">${esc(label)}</span>`
+  }).join('')
+}
+function currentHistoryRepo() {
+  return (history || []).find(r => r.path === historyRepoPath) || null
+}
+function renderHistorySelect() {
+  const sel = $('historyRepo')
+  sel.innerHTML = ''
+  const list = history || []
+  for (const r of list) {
+    const opt = document.createElement('option')
+    opt.value = r.path
+    opt.textContent = r.branch ? `${r.name} (${r.branch})` : r.name
+    if (r.path === historyRepoPath) opt.selected = true
+    sel.append(opt)
+  }
+  sel.disabled = !list.length
+}
+function renderCommitList() {
+  const el = $('commitList')
+  el.innerHTML = ''
+  if (historyLoading || historyCommitsLoading) {
+    const d = document.createElement('div'); d.className = 'empty'; d.textContent = '加载中…'; el.append(d); return
+  }
+  const repo = currentHistoryRepo()
+  if (!repo) {
+    const d = document.createElement('div'); d.className = 'empty'
+    d.textContent = history && history.length ? '请选择一个仓库。' : '没有可显示的提交记录。'
+    el.append(d); return
+  }
+  if (!historyCommits.length) {
+    const filtered = !!(histQuery.trim() || histAuthor.trim() || histPath.trim())
+    const d = document.createElement('div'); d.className = 'empty'
+    d.textContent = filtered ? '没有匹配的提交。' : '该仓库还没有提交记录。'
+    el.append(d); return
+  }
+  for (const c of historyCommits) {
+    const row = document.createElement('div')
+    row.className = 'commit-row' + (selectedCommit === c.hash ? ' active' : '')
+    row.innerHTML = `<div class="commit-l1"><span class="hash">${esc(c.short)}</span><span class="refs">${renderRefs(c.refs)}</span></div>`
+      + `<div class="commit-subject">${esc(c.subject)}</div>`
+      + `<div class="commit-meta">${esc(c.author)} · ${esc(fmtDate(c.date))}</div>`
+    row.onclick = () => selectCommit(c)
+    el.append(row)
+  }
+  if (historyHasMore) {
+    const more = document.createElement('button')
+    more.className = 'secondary-btn load-more'
+    more.textContent = historyLoadingMore ? '加载中…' : '加载更多'
+    more.disabled = historyLoadingMore
+    more.onclick = () => loadHistoryCommits(false)
+    el.append(more)
+  }
+}
+async function runHistoryAction(fn, label, confirmBody) {
+  if (anyBusy()) return
+  if (confirmBody && !(await openConfirm('确认' + label, confirmBody))) return
+  historyBusy = true
+  showHistoryError('')
+  $('historyResult').textContent = `${label}中…`
+  try {
+    await fn()
+    lastJson = ''
+    history = null
+    await refresh(true)
+    await loadHistory(true)
+    $('historyResult').textContent = `${label}完成`
+  } catch (e) {
+    $('historyResult').textContent = ''
+    showHistoryError(`${label}失败: ` + (e.message || e))
+    lastJson = ''
+    await refresh(true)
+  } finally {
+    historyBusy = false
+    updateSelectionUI()
+    updateSyncUI()
+  }
+}
+function renderCommitDetail() {
+  const el = $('commitDetail')
+  el.innerHTML = ''
+  const repo = currentHistoryRepo()
+  if (!repo || !selectedCommit) {
+    const d = document.createElement('div'); d.className = 'empty'; d.textContent = '点击一条提交查看改动的文件。'
+    el.append(d); return
+  }
+  const c = historyCommits.find(x => x.hash === selectedCommit)
+  if (!c) return
+  const head = document.createElement('div')
+  head.className = 'detail-head'
+  head.innerHTML = `<span class="hash">${esc(c.short)}</span><span class="refs">${renderRefs(c.refs)}</span><span class="detail-author">${esc(c.author)} · ${esc(fmtDate(c.date))}</span>`
+  el.append(head)
+  const msg = document.createElement('div')
+  msg.className = 'detail-msg'
+  msg.textContent = c.message || c.subject
+  el.append(msg)
+  const hashLine = document.createElement('div')
+  hashLine.className = 'detail-hash'
+  hashLine.textContent = c.hash + (c.parents && c.parents.length ? ` ← ${c.parents.map(p => p.slice(0, 7)).join(' ')}` : '')
+  el.append(hashLine)
+  const isHead = /(^|, )HEAD( ->|,|$)/.test(c.refs || '')
+  const acts = document.createElement('div')
+  acts.className = 'detail-actions'
+  const mkBtn = (text, title, onclick) => {
+    const b = document.createElement('button')
+    b.className = 'secondary-btn'
+    b.textContent = text
+    b.title = title
+    b.onclick = onclick
+    return b
+  }
+  if (isHead) {
+    acts.append(mkBtn('撤销上次提交（保留改动）', 'git reset --soft HEAD~1', () => {
+      runHistoryAction(
+        () => plugin.request('review.resetSoft', { repoPath: repo.path, hash: c.hash }, { timeoutMs: 60000 }),
+        '撤销上次提交',
+        `将在 ${repo.name} 执行 soft reset，撤销提交 ${c.short}，改动会保留在暂存区。`
+      )
+    }))
+  } else {
+    acts.append(mkBtn('Reset 到此提交', 'git reset --soft/--mixed/--hard <commit>', async () => {
+      const mode = await openChoice('Reset 到此提交', `将 ${repo.name} 的当前分支（${repo.branch || 'detached'}）重置到 ${c.short}。\n\nsoft：保留改动并放入暂存区\nmixed：保留改动但取消暂存\nhard：丢弃所有改动（不可恢复）`, [
+        { value: 'mixed', label: 'mixed（保留改动，取消暂存）' },
+        { value: 'soft', label: 'soft（保留改动并暂存）' },
+        { value: 'hard', label: 'hard（丢弃改动，危险）' }
+      ])
+      if (!mode) return
+      if (mode === 'hard' && !(await openConfirm('确认 hard reset', `将丢弃 ${repo.name} 中 ${c.short} 之后的提交及对应工作区改动，不可恢复。`))) return
+      runHistoryAction(
+        () => plugin.request('review.resetTo', { repoPath: repo.path, hash: c.hash, mode }, { timeoutMs: 60000 }),
+        `Reset(${mode})`
+      )
+    }))
+  }
+  acts.append(mkBtn('Revert', 'git revert --no-edit <commit>', () => {
+    runHistoryAction(
+      () => plugin.request('review.revert', { repoPath: repo.path, hash: c.hash }, { timeoutMs: 120000 }),
+      'Revert 提交',
+      `在 ${repo.name} 生成一个反向提交来撤销 ${c.short}？若产生冲突，可到「仓库」页查看并中止 revert。`
+    )
+  }))
+  acts.append(mkBtn('Cherry-pick', 'git cherry-pick <commit>', () => {
+    runHistoryAction(
+      () => plugin.request('review.cherryPick', { repoPath: repo.path, hash: c.hash }, { timeoutMs: 120000 }),
+      'Cherry-pick',
+      `将提交 ${c.short} cherry-pick 到 ${repo.name} 的当前分支（${repo.branch || 'detached'}）？若产生冲突，可到「仓库」页查看并中止。`
+    )
+  }))
+  el.append(acts)
+  if (detailLoading) {
+    const d = document.createElement('div'); d.className = 'empty'; d.textContent = '加载改动文件…'; el.append(d); return
+  }
+  if (commitDetailError) {
+    const d = document.createElement('div'); d.className = 'empty'; d.textContent = commitDetailError; el.append(d); return
+  }
+  const files = commitDetail || []
+  const fh = document.createElement('div')
+  fh.className = 'detail-files-head'
+  fh.textContent = `改动文件（${files.length}）`
+  el.append(fh)
+  if (!files.length) {
+    const d = document.createElement('div'); d.className = 'empty'; d.textContent = '该提交没有文本改动文件。'; el.append(d); return
+  }
+  for (const f of files) {
+    const row = document.createElement('div')
+    row.className = 'detail-file'
+    row.innerHTML = `<span class="badge ${esc(f.code)}">${esc(f.code)}</span><span class="path-text">${esc(f.path)}</span>`
+    row.title = f.path
+    row.onclick = () => openCommitDiff(repo, c, f)
+    el.append(row)
+  }
+}
+function renderHistory() {
+  renderHistorySelect()
+  renderCommitList()
+  renderCommitDetail()
+}
+async function loadHistory(force) {
+  if (activeTab !== 'history' || historyLoading) return
+  if (history && !force) {
+    renderHistorySelect()
+    await loadHistoryCommits(true)
+    return
+  }
+  historyLoading = true
+  showHistoryError('')
+  renderHistorySelect()
+  renderCommitList()
+  try {
+    const next = await plugin.request('review.log', {}, { timeoutMs: 60000 })
+    history = next.repos || []
+    if (!history.some(r => r.path === historyRepoPath)) historyRepoPath = history.length ? history[0].path : null
+  } catch (e) {
+    history = null
+    showHistoryError('读取提交记录失败: ' + (e.message || e))
+  } finally {
+    historyLoading = false
+  }
+  renderHistorySelect()
+  if (history && historyRepoPath) await loadHistoryCommits(true)
+  else { historyCommits = []; historyHasMore = false; renderCommitList(); renderCommitDetail() }
+}
+async function loadHistoryCommits(reset) {
+  const repo = currentHistoryRepo()
+  if (!repo) {
+    historyCommits = []
+    historyHasMore = false
+    renderCommitList()
+    renderCommitDetail()
+    return
+  }
+  const seq = ++historySeq
+  if (reset) {
+    historyCommits = []
+    historyHasMore = false
+    selectedCommit = null
+    commitDetail = null
+    commitDetailError = ''
+    historyCommitsLoading = true
+  } else {
+    historyLoadingMore = true
+  }
+  showHistoryError('')
+  renderCommitList()
+  renderCommitDetail()
+  try {
+    const res = await plugin.request('review.log', {
+      repoPath: repo.path,
+      skip: reset ? 0 : historyCommits.length,
+      limit: 50,
+      query: histQuery.trim(),
+      author: histAuthor.trim(),
+      path: histPath.trim()
+    }, { timeoutMs: 60000 })
+    if (seq !== historySeq) return
+    const commits = res.commits || []
+    historyCommits = reset ? commits : historyCommits.concat(commits)
+    historyHasMore = !!res.hasMore
+    if (res.branch) repo.branch = res.branch
+  } catch (e) {
+    if (seq !== historySeq) return
+    showHistoryError('读取提交记录失败: ' + (e.message || e))
+  } finally {
+    if (seq === historySeq) {
+      historyCommitsLoading = false
+      historyLoadingMore = false
+      renderCommitList()
+      renderCommitDetail()
+    }
+  }
+}
+function openFileHistory(repo, change) {
+  if (anyBusy()) return
+  historyRepoPath = repo.path
+  histQuery = ''
+  histAuthor = ''
+  histPath = change.path
+  $('histQuery').value = ''
+  $('histAuthor').value = ''
+  $('histPath').value = change.path
+  $('historyResult').textContent = ''
+  selectedCommit = null
+  commitDetail = null
+  commitDetailError = ''
+  switchTab('history')
+}
+async function selectCommit(c) {
+  selectedCommit = c.hash
+  commitDetail = null
+  commitDetailError = ''
+  detailLoading = true
+  renderCommitList()
+  renderCommitDetail()
+  const repo = currentHistoryRepo()
+  if (!repo) return
+  try {
+    const res = await plugin.request('review.commitDetail', { repoPath: repo.path, hash: c.hash }, { timeoutMs: 60000 })
+    if (selectedCommit !== c.hash) return
+    commitDetail = res.files || []
+  } catch (e) {
+    if (selectedCommit === c.hash) commitDetailError = '读取改动失败: ' + (e.message || e)
+  } finally {
+    if (selectedCommit === c.hash) { detailLoading = false; renderCommitDetail() }
+  }
+}
+async function openCommitDiff(repo, c, f) {
+  showHistoryError('')
+  try {
+    await plugin.request('review.openCommitDiff', { repoPath: repo.path, hash: c.hash, file: f.path, code: f.code }, { timeoutMs: 60000 })
+  } catch (e) {
+    showHistoryError('打开 diff 失败: ' + (e.message || e))
+  }
+}
+function renderRepoSelect() {
+  const sel = $('repoSelect')
+  sel.innerHTML = ''
+  const list = (data && data.allRepos) || []
+  for (const r of list) {
+    const opt = document.createElement('option')
+    opt.value = r.path
+    opt.textContent = r.branch ? `${r.name} (${r.branch})` : r.name
+    if (r.path === reposRepoPath) opt.selected = true
+    sel.append(opt)
+  }
+  sel.disabled = !list.length
+}
+async function loadReposTab() {
+  if (!data || !data.allRepos) await refresh(true)
+  const list = (data && data.allRepos) || []
+  if (!reposRepoPath || !list.some(r => r.path === reposRepoPath)) {
+    reposRepoPath = (data && data.repos && data.repos[0] && data.repos[0].path) || (list[0] && list[0].path) || null
+  }
+  renderRepoSelect()
+  if (reposRepoPath) await loadRepoDetail()
+  else { repoDetail = null; $('repoDetail').innerHTML = '<div class="empty">没有可显示的仓库。</div>' }
+}
+async function loadRepoDetail() {
+  if (!reposRepoPath) return
+  repoLoading = true
+  repoDetail = null
+  showReposError('')
+  renderRepoDetail()
+  try {
+    repoDetail = await plugin.request('review.repoDetail', { repoPath: reposRepoPath }, { timeoutMs: 60000 })
+  } catch (e) {
+    repoDetail = null
+    showReposError('读取仓库信息失败: ' + (e.message || e))
+  } finally {
+    repoLoading = false
+    renderRepoDetail()
+    renderRepoSelect()
+  }
+}
+async function doRepoAction(fn, label) {
+  if (anyBusy()) return
+  repoBusy = true
+  showReposError('')
+  updateSelectionUI()
+  updateSyncUI()
+  let actionErrorMsg = ''
+  try {
+    try {
+      await fn()
+    } catch (e) {
+      actionErrorMsg = `${label}失败: ` + (e.message || e)
+    }
+    lastJson = ''
+    history = null
+    await refresh(true)
+    await loadRepoDetail()
+  } finally {
+    repoBusy = false
+    updateSelectionUI()
+    updateSyncUI()
+  }
+  if (actionErrorMsg) showReposError(actionErrorMsg)
+}
+function renderRepoDetail() {
+  const el = $('repoDetail')
+  el.innerHTML = ''
+  if (repoLoading) {
+    const d = document.createElement('div'); d.className = 'empty'; d.textContent = '加载中…'; el.append(d); return
+  }
+  const d = repoDetail
+  if (!d) {
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = '选择仓库查看分支与 Stash。'; el.append(e); return
+  }
+  const head = document.createElement('div')
+  head.className = 'repo-head'
+  head.innerHTML = `<span class="repo-title">${esc(d.name)}</span>`
+    + `<span class="repo-branch">${esc(d.branch || 'detached')}</span>`
+    + (d.upstream ? `<span class="branch-upstream" title="${esc(d.upstream)}">→ ${esc(d.upstream)}</span>` : '')
+    + ((d.ahead || d.behind) ? `<span class="repo-sync">${d.ahead ? `↑${d.ahead}` : ''}${d.ahead && d.behind ? ' ' : ''}${d.behind ? `↓${d.behind}` : ''}</span>` : '')
+  el.append(head)
+  if (d.error) {
+    const w = document.createElement('div'); w.className = 'repo-warn conflict'; w.textContent = d.error; el.append(w)
+  }
+  if (d.operation) {
+    const w = document.createElement('div'); w.className = 'repo-warn'
+    const sp = document.createElement('span'); sp.textContent = `${d.operation} 进行中`
+    const b = document.createElement('button'); b.className = 'mini-btn'; b.textContent = `中止 ${d.operation}`
+    b.onclick = async () => {
+      if (!(await openConfirm('中止操作', `在 ${d.name} 中止 ${d.operation}？未完成的合并/变基会被取消。`))) return
+      doRepoAction(() => plugin.request('review.abortOperation', { repoPath: d.path }, { timeoutMs: 60000 }), '中止操作')
+    }
+    w.append(sp, b); el.append(w)
+  }
+  if (d.conflicts && d.conflicts.length) {
+    const sec = document.createElement('div'); sec.className = 'section'
+    const sh = document.createElement('div'); sh.className = 'section-head'
+    sh.innerHTML = `<span>冲突文件<span class="count">(${d.conflicts.length})</span></span>`
+    sec.append(sh)
+    for (const file of d.conflicts) {
+      const row = document.createElement('div'); row.className = 'conflict-row'
+      const p = document.createElement('span'); p.className = 'conflict-path'; p.textContent = file; p.title = file
+      const db = document.createElement('button'); db.className = 'mini-btn'; db.textContent = 'Diff'
+      db.onclick = () => plugin.request('review.openDiff', { repoPath: d.path, file, group: 'conflict', untracked: false, code: '!', staged: false, unstaged: true }, { timeoutMs: 60000 }).catch(e => showReposError('打开 diff 失败: ' + (e.message || e)))
+      const eb = document.createElement('button'); eb.className = 'mini-btn'; eb.textContent = '编辑'
+      eb.onclick = () => plugin.request('review.openSource', { repoRel: d.repoRel || '', file }, { timeoutMs: 60000 }).catch(e => showReposError('打开源文件失败: ' + (e.message || e)))
+      row.append(p, db, eb); sec.append(row)
+    }
+    el.append(sec)
+  }
+  const bsec = document.createElement('div'); bsec.className = 'section'
+  const bh = document.createElement('div'); bh.className = 'section-head'
+  bh.innerHTML = `<span>分支<span class="count">(${d.branches.length})</span></span>`
+  const nb = document.createElement('button'); nb.className = 'mini-btn'; nb.textContent = '+ 新建分支'
+  nb.onclick = async () => {
+    const name = await openPrompt('新建分支', '')
+    if (!name || !name.trim()) return
+    doRepoAction(() => plugin.request('review.branchCreate', { repoPath: d.path, name: name.trim() }, { timeoutMs: 60000 }), '创建分支')
+  }
+  bh.append(nb); bsec.append(bh)
+  if (!d.branches.length) {
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = '没有分支。'; bsec.append(e)
+  }
+  for (const b of d.branches) {
+    const row = document.createElement('div'); row.className = 'branch-row'
+    const nm = document.createElement('span'); nm.className = 'branch-name'; nm.textContent = b.name; nm.title = b.name
+    row.append(nm)
+    if (b.current) {
+      const tag = document.createElement('span'); tag.className = 'branch-tag'; tag.textContent = '当前'; row.append(tag)
+    } else {
+      const sb = document.createElement('button'); sb.className = 'mini-btn'; sb.textContent = '切换'
+      sb.onclick = () => doRepoAction(() => plugin.request('review.branchSwitch', { repoPath: d.path, branch: b.name }, { timeoutMs: 60000 }), '切换分支')
+      row.append(sb)
+    }
+    if (b.upstream) {
+      const up = document.createElement('span'); up.className = 'branch-upstream'; up.textContent = `→ ${b.upstream}`; up.title = b.upstream; row.append(up)
+    }
+    bsec.append(row)
+  }
+  el.append(bsec)
+
+  const ssec = document.createElement('div'); ssec.className = 'section'
+  const sh = document.createElement('div'); sh.className = 'section-head'
+  sh.innerHTML = `<span>Stash<span class="count">(${d.stashes.length})</span></span>`
+  const pb = document.createElement('button'); pb.className = 'mini-btn'; pb.textContent = '保存当前改动'
+  pb.onclick = async () => {
+    const msg = await openPrompt('Stash 当前改动（说明可留空）', '')
+    if (msg === null) return
+    doRepoAction(() => plugin.request('review.stash', { repoPath: d.path, action: 'push', message: msg }, { timeoutMs: 60000 }), 'Stash')
+  }
+  sh.append(pb); ssec.append(sh)
+  if (!d.stashes.length) {
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = '没有 Stash。'; ssec.append(e)
+  }
+  for (const st of d.stashes) {
+    const row = document.createElement('div'); row.className = 'stash-row'
+    const ref = document.createElement('span'); ref.className = 'hash'; ref.textContent = st.ref
+    const msg = document.createElement('span'); msg.className = 'stash-msg'; msg.textContent = st.message; msg.title = st.message
+    const date = document.createElement('span'); date.className = 'stash-date'; date.textContent = st.date
+    const pop = document.createElement('button'); pop.className = 'mini-btn'; pop.textContent = 'Pop'
+    pop.onclick = async () => {
+      if (!(await openConfirm('恢复 Stash', `恢复并删除 ${st.ref}？\n${st.message}`))) return
+      doRepoAction(() => plugin.request('review.stash', { repoPath: d.path, action: 'pop', ref: st.ref }, { timeoutMs: 60000 }), '恢复 Stash')
+    }
+    row.append(ref, msg, date, pop); ssec.append(row)
+  }
+  el.append(ssec)
+}
+function switchTab(tab) {
+  if (tab !== 'changes' && tab !== 'history' && tab !== 'repos') return
+  activeTab = tab
+  for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === tab)
+  $('changesView').hidden = tab !== 'changes'
+  $('historyView').hidden = tab !== 'history'
+  $('reposView').hidden = tab !== 'repos'
+  $('addGroup').style.display = tab === 'changes' ? '' : 'none'
+  $('count').style.display = tab === 'changes' ? '' : 'none'
+  closeMenu()
+  $('syncMenu').hidden = true
+  if (tab === 'history') loadHistory(true)
+  else if (tab === 'repos') loadReposTab()
+  else refresh(false)
+}
+let refreshInFlight = null
+function refresh(force) {
+  if (refreshInFlight) {
+    if (!force) return refreshInFlight
+    return refreshInFlight.then(() => refresh(true), () => refresh(true))
+  }
+  refreshInFlight = (async () => {
+    try {
+      const next = await plugin.request('review.status', { force: !!force }, { timeoutMs: 60000 })
+      const json = JSON.stringify(next)
+      if (!force && json === lastJson) return
+      lastJson = json
+      applyData(next)
+      showError('')
+    } catch (e) {
+      showError('无法读取改动: ' + (e.message || e))
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+$('actionError').onclick = () => showActionError('')
+$('tabs').onclick = (e) => { const b = e.target.closest('button[data-tab]'); if (b) switchTab(b.dataset.tab) }
+$('byRepoBtn').onclick = () => {
+  groupByRepo = !groupByRepo
+  $('byRepoBtn').classList.toggle('on', groupByRepo)
+  $('byRepoBtn').setAttribute('aria-pressed', String(groupByRepo))
+  render()
+}
+$('refresh').onclick = () => {
+  if (activeTab === 'history') loadHistory(true)
+  else if (activeTab === 'repos') { refresh(true).then(() => loadReposTab()) }
+  else refresh(true)
+}
+$('historyRefresh').onclick = () => loadHistory(true)
+$('historyRepo').onchange = (e) => { historyRepoPath = e.target.value; loadHistoryCommits(true) }
+function scheduleHistorySearch() {
+  clearTimeout(historySearchTimer)
+  historySearchTimer = setTimeout(() => { if (activeTab === 'history') loadHistoryCommits(true) }, 300)
+}
+$('histQuery').addEventListener('input', (e) => { histQuery = e.target.value; scheduleHistorySearch() })
+$('histAuthor').addEventListener('input', (e) => { histAuthor = e.target.value; scheduleHistorySearch() })
+$('histPath').addEventListener('input', (e) => { histPath = e.target.value; scheduleHistorySearch() })
+for (const id of ['histQuery', 'histAuthor', 'histPath']) {
+  $(id).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(historySearchTimer); if (activeTab === 'history') loadHistoryCommits(true) }
+  })
+}
+$('repoSelect').onchange = (e) => { reposRepoPath = e.target.value; repoDetail = null; loadRepoDetail() }
+$('repoRefresh').onclick = async () => { await refresh(true); await loadRepoDetail() }
+$('addGroup').onclick = async () => { const name = await openPrompt('新建 Changelist', ''); if (name && name.trim()) { const id = 'g' + Date.now(); groups.push({ id, name: name.trim().slice(0,120) }); activeGroupId = id; saveChangelists(); render() } }
+$('stageFilter').onclick = (e) => {
+  const b = e.target.closest('button[data-stage]')
+  if (!b) return
+  stageFilter = b.dataset.stage
+  updateStageFilterUI()
+  render()
+}
+$('stageSelBtn').onclick = () => doStage('stage', collectSelectedItems())
+$('unstageSelBtn').onclick = () => doStage('unstage', collectSelectedItems())
+$('discardSelBtn').onclick = () => doDiscard(collectSelectedItems())
+$('amendBox').onchange = (e) => { if (!$('commitBtn').dataset.busy) $('commitBtn').textContent = e.target.checked ? 'Amend' : '提交' }
+$('syncMenuBtn').onclick = (e) => {
+  e.stopPropagation()
+  closeMenu()
+  $('syncMenu').hidden = !$('syncMenu').hidden
+}
+$('syncMenu').onclick = (e) => e.stopPropagation()
+$('fetchBtn').onclick = () => doSync('fetch')
+$('pullBtn').onclick = () => doSync('pull')
+$('pushBtn').onclick = () => doSync('push')
+document.addEventListener('click', () => { closeMenu(); $('syncMenu').hidden = true })
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeMenu(); $('syncMenu').hidden = true }
+})
+$('tree').addEventListener('scroll', closeMenu)
+$('commitBtn').onclick = () => doCommit()
+$('commitMsg').addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); doCommit() }
+})
+let refreshTimer = null
+function scheduleRefresh(force) {
+  clearTimeout(refreshTimer)
+  refreshTimer = setTimeout(() => { if (!document.hidden) refresh(force) }, 150)
+}
+window.orca.on('workspace.changed', () => {
+  history = null
+  historyCommits = []
+  selectedCommit = null
+  commitDetail = null
+  repoDetail = null
+  $('historyResult').textContent = ''
+  if (activeTab === 'history') loadHistory(true)
+  if (activeTab === 'repos') refresh(true).then(() => loadReposTab())
+  else refresh(true)
+})
+window.addEventListener('focus', () => scheduleRefresh(false))
+document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleRefresh(false) })
+$('fileFilter').addEventListener('input', (e) => { filterText = e.target.value.trim(); render() })
+$('fileFilter').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.value = ''; filterText = ''; render() } })
+refresh(true)
+</script>
+</body>
+</html>

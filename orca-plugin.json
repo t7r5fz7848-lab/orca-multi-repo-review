@@ -1,0 +1,46 @@
+{
+  "manifestVersion": 2,
+  "id": "multi-repo-review",
+  "name": "Multi-Repo Review",
+  "version": "0.1.0",
+  "description": "Multi-repository change list with IDEA-style Changelists, commit log, selective commit and a GitLab/GitHub MR-style diff editor.",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "pluginApi": 1,
+  "execution": "trusted-worker",
+  "main": "worker/main.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "changes",
+        "title": "Changes",
+        "icon": "branch",
+        "entry": "panel/index.html"
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "reviewdiff",
+        "title": "Review Diff",
+        "extensions": [
+          ".reviewdiff"
+        ],
+        "entry": "editor/main.ts",
+        "frame": "isolated"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "storage:own"
+    }
+  ]
+}
